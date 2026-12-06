@@ -21,13 +21,17 @@ import static com.server.greatbuildings.model.States.stairs;
  * Built by the Byzantines and Lusignans (13th c.), dismantled by Venetians (1570), and rebuilt
  * in 1592 by Ottoman governor Ahmet Pasha. Scale 1:1 (1 block = 1 metre).
  *
- * <p>Authentic 40 × 20 m rectangular coastal fortress tower with 3 m thick limestone walls,
- * seawater moat with a stone arched bridge, symmetric double-door arched portal with the 1592
- * white marble inscription slab, a longitudinal pointed-vaulted central gallery with a central
- * skylight and cistern, deep embrasured side alcoves and Ottoman prison cells, vaulted end halls
- * (British salt store and guard/armory hall), north-wall staircase to the roof deck with
- * 12 cannon embrasures, and an authentic 3-room upper tower (central Ottoman mosque flanked by
- * garrison quarters and commander's room) with protruding stone cornice and flat roof parapet.
+ * <p>Authentic 40 × 20 m rectangular coastal fortress tower with 3 m thick limestone walls, shown
+ * intact (as it stood after 1592, not in today's partly ruined state) and refined after photos:
+ * seawater moat lined with a limestone quay curb, a two-arched stone bridge ramping up to a
+ * rectangular double-door portal flanked by drawbridge slots, with the 1592 white marble
+ * inscription slab above; segmental-arched barred windows and small square loopholes; a battered
+ * talus along the west wall where the old rubble mole wall meets the castle; a rounded cornice
+ * moulding at roof level, a solid parapet with raised corner blocks and 12 cannon embrasures.
+ * Inside: a longitudinal pointed-vaulted central gallery with skylight and cistern, side alcoves
+ * and Ottoman prison cells, vaulted end halls (British salt store and guard/armory hall), and a
+ * north-wall staircase to the roof. On the roof, centred against the north face, stands the
+ * 3-room upper tower (central Ottoman mosque flanked by garrison quarters and commander's room).
  */
 public final class Paphos implements Building {
 
@@ -60,6 +64,9 @@ public final class Paphos implements Building {
     private static final String CANNON_MUZZLE = b("dispenser");
 
     private static final String BARS = b("iron_bars");
+    /** Iron bars joined along a wall running east–west / north–south (blocks are placed without physics). */
+    private static final String BARS_EW = b("iron_bars") + "[east=true,west=true]";
+    private static final String BARS_NS = b("iron_bars") + "[north=true,south=true]";
     private static final String CHAIN = b("iron_chain") + "[axis=y]";
     private static final String DOOR = "dark_oak_door";
 
@@ -99,7 +106,9 @@ public final class Paphos implements Building {
         siteAndMoat(p, t);
         bridge(p, t);
         castleCore(p, t);
+        talus(p, t);
         groundFloorInterior(p);
+        loopholes(p);
         roofDeckAndCannons(p);
         staircase(p);
         upperKeep(p);
@@ -138,11 +147,21 @@ public final class Paphos implements Building {
 
     // ------------------------------------------------------------------ site, sea & moat
 
+    /** Light Cypriot limestone of the modern moat retaining wall (quay curb). */
+    private static final String CURB = b("cut_sandstone");
+    private static final String CURB_CAP = slab("smooth_sandstone_slab");
+
+    /** South quay edge of the moat (the bridge lands here) and west quay edge of the side channel. */
+    private static final int MOAT_S = 36, MOAT_W = 3;
+
     /**
-     * Prepares the Mediterranean harbor site:
-     * - Open sea on north, west, and east edges (y = -2..0 is water, sandy seabed at -3).
-     * - Seawater moat on the south side of the castle (z = 28..35).
-     * - Harbor promenade / mole on the south approach (z = 36..EZ).
+     * Prepares the Mediterranean harbor site (sea level y = -1, so the castle plinth and the bridge arches
+     * stand clear of the water as in the photos):
+     * - Open sea to the north and east (water y = -3..-1, sandy seabed at -4) with a boulder breakwater.
+     * - Seawater moat: 8 m wide in front of the south portal (z = 28..35) and a narrow channel along the
+     *   west wall (x = 4..7), both lined with a light limestone quay curb (x = 3, z = 36).
+     * - Paved promenade on the mole west and south of the moat; the old rubble mole wall (z = 8) closes
+     *   the west promenade from the sea and abuts the castle's sloping north-west buttress.
      */
     private void siteAndMoat(Plan p, Terrain t) {
         for (int x = -4; x <= EX + 4; x++) {
@@ -150,29 +169,37 @@ public final class Paphos implements Building {
                 clearColumn(p, x, z);
 
                 boolean inCastleFootprint = (x >= CX1 && x <= CX2 && z >= CZ1 && z <= CZ2);
-                boolean onPromenade = (z >= 36 && z <= EZ && x >= 0 && x <= EX);
+                boolean westQuay = (x <= MOAT_W && z > CZ1 && z <= MOAT_S);
+                boolean southQuay = (z >= MOAT_S && z <= EZ && x <= EX);
+                boolean curb = (x == MOAT_W && z > CZ1 && z <= MOAT_S) || (z == MOAT_S && x >= MOAT_W && x <= EX);
 
                 if (inCastleFootprint) {
                     foundation(p, t, x, z, b("stone"));
                     p.set(x, 0, z, LIGHT2);
-                } else if (onPromenade) {
-                    p.set(x, 0, z, paving(x, z));
+                } else if (curb) {
                     foundation(p, t, x, z, b("stone"));
+                    p.set(x, 0, z, CURB);
+                    p.set(x, 1, z, CURB_CAP);
+                } else if (westQuay || southQuay) {
+                    foundation(p, t, x, z, b("stone"));
+                    p.set(x, 0, z, paving(x, z));
                 } else {
-                    // Seawater channel / moat / sea
+                    // Seawater moat / open sea
                     foundation(p, t, x, z, b("sand"));
-                    p.set(x, -3, z, b("sandstone"));
-                    for (int y = -2; y <= 0; y++) {
+                    p.set(x, -4, z, b("sandstone"));
+                    for (int y = -3; y <= -1; y++) {
                         p.set(x, y, z, WATER);
                     }
+                    p.set(x, 0, z, AIR);
                 }
             }
         }
 
-        // Rocky sea breakwater around the outer sea perimeter (natural boulders)
+        // Rocky sea breakwater along the north side of the mole (natural boulders breaking the surface)
         for (int x = -2; x <= EX + 2; x++) {
             for (int z = -2; z <= 5; z++) {
                 if (hash(x, 0, z) % 100 < 35) {
+                    p.set(x, -1, z, rubble(x, -1, z));
                     p.set(x, 0, z, rubble(x, 0, z));
                     if (hash(x, 1, z) % 100 < 40) {
                         p.set(x, 1, z, rubble(x, 1, z));
@@ -180,52 +207,60 @@ public final class Paphos implements Building {
                 }
             }
         }
+
+        // Old rubble mole wall (dark field stones) along the north edge of the west promenade,
+        // running up to the buttress; a low culvert lets the west moat channel pass under it.
+        for (int x = -4; x <= MOAT_W + 1; x++) {
+            foundation(p, t, x, CZ1, b("stone"));
+            for (int y = -3; y <= 2; y++) {
+                p.set(x, y, CZ1, rubble(x, y, CZ1));
+            }
+        }
+        p.set(MOAT_W + 1, -1, CZ1, WATER);
+        p.set(MOAT_W + 1, 0, CZ1, AIR);
     }
 
-    /** Stone arched bridge spanning the seawater moat to the castle gate. */
+    /**
+     * Low stone bridge over the moat on two segmental arches (as in the photos): abutment against the
+     * castle (z = 28), arch, central pier (z = 32), arch, abutment on the quay curb (z = 36). The 4 m deck
+     * carries a dark wrought railing on both edges, leaving a 2 m walkway aligned with the double door.
+     */
     private void bridge(Plan p, Terrain t) {
-        int x1 = GATE_X - 2; // 25 (west parapet)
-        int x2 = GATE_X + 3; // 30 (east parapet); roadway is 26..29 centered on 27..28
-        int z1 = 28;
-        int z2 = 35;
+        int x1 = GATE_X - 1; // 26: west railing
+        int x2 = GATE_X + 2; // 29: east railing; walkway 27..28
+        int z1 = CZ2 + 1;    // 28
+        int z2 = MOAT_S;     // 36
 
         for (int x = x1; x <= x2; x++) {
             for (int z = z1; z <= z2; z++) {
-                // Bridge piers down to sea floor
-                foundation(p, t, x, z, b("stone"));
-
-                // Bridge deck at y = 1
-                p.set(x, 1, z, paving(x, z));
-
-                // Arched stone vault underneath the bridge over the water
-                if (z >= 30 && z <= 33) {
-                    p.set(x, 0, z, AIR);
+                int k = z - z1; // 0 abutment, 1..3 arch, 4 pier, 5..7 arch, 8 abutment
+                boolean pier = (k % 4 == 0);
+                if (pier) {
+                    foundation(p, t, x, z, b("stone"));
+                    for (int y = -4; y <= 0; y++) {
+                        p.set(x, y, z, ashlar(x, y, z));
+                    }
+                } else if (k % 4 == 2) {
+                    p.set(x, 0, z, AIR); // crown of the arch, water flows beneath
                 } else {
-                    p.set(x, 0, z, ashlar(x, 0, z));
+                    // Arch haunches: upside-down stairs springing from the neighbouring pier
+                    p.set(x, 0, z, stairs(STAIRS_STONE, k % 4 == 1 ? Face.NORTH : Face.SOUTH, true));
                 }
-
-                // Parapets on east and west sides of the bridge
-                if (x == x1 || x == x2) {
-                    p.set(x, 2, z, WALL);
-                }
+                // Deck ramps up from the quay (half-block landing) to the raised door sill
+                p.set(x, 1, z, z >= z2 - 1 ? slab(SLAB_STONE) : ashlar(x, 1, z));
+                p.set(x, 2, z, AIR);
+                p.set(x, 3, z, AIR);
             }
-        }
-
-        // 4-wide steps from the southern promenade up onto the bridge
-        for (int x = GATE_X - 1; x <= GATE_X + 2; x++) {
-            p.set(x, 1, z2 + 1, stairs(STAIRS_STONE, Face.NORTH, false));
-        }
-
-        // Bridge lanterns on corner posts
-        for (int x : new int[]{x1, x2}) {
-            for (int z : new int[]{z1, z2}) {
-                p.set(x, 2, z, CARVED);
-                p.set(x, 3, z, lantern(false));
+            // Dark wrought railing along both edges of the deck
+            if (x == x1 || x == x2) {
+                for (int z = z1; z <= z2; z++) {
+                    p.set(x, 2, z, b("dark_oak_fence") + "[north=true,south=" + (z < z2) + "]");
+                }
             }
         }
 
         // Lectern with historical book at the southern bridgehead
-        p.lectern(x1 - 1, 1, z2 + 1, Face.EAST);
+        p.lectern(x1 - 2, 1, z2 + 1, Face.EAST);
     }
 
     // ------------------------------------------------------------------ castle core structure
@@ -250,31 +285,81 @@ public final class Paphos implements Building {
             }
         }
 
-        // Single arched entrance portal at south wall: strictly 2 blocks wide (x = 27..28) matching the double door
+        // Single entrance portal at south wall: strictly 2 blocks wide (x = 27..28) matching the double door
         for (int x = GATE_X; x <= GATE_X + 1; x++) {
             for (int z = CZ2 - 2; z <= CZ2; z++) {
                 p.set(x, 1, z, paving(x, z));
                 p.set(x, 2, z, AIR);
                 p.set(x, 3, z, AIR);
             }
-            // Portal arch head on outer/inner faces (y = 4), solid lintel over the door leaf at CZ2 - 1
+            // Inner face keeps a chamfered arch head; the outer doorway is rectangular (see frame below)
             Face archSide = (x == GATE_X) ? Face.WEST : Face.EAST;
-            p.set(x, 4, CZ2, stairs(STAIRS_STONE, archSide, true));
             p.set(x, 4, CZ2 - 2, stairs(STAIRS_STONE, archSide, true));
+        }
+
+        // Rectangular doorway with a dressed-stone frame and flat lintel on the outer face
+        for (int y = 2; y <= 3; y++) {
+            p.set(GATE_X - 1, y, CZ2, WARM);
+            p.set(GATE_X + 2, y, CZ2, WARM);
+        }
+        for (int x = GATE_X - 1; x <= GATE_X + 2; x++) {
+            p.set(x, 4, CZ2, WARM);
         }
 
         // Heavy dark oak double door seated cleanly between solid stone jambs (x = 26 and x = 29)
         p.doubleDoor(GATE_X, 2, CZ2 - 1, DOOR, Face.NORTH);
 
+        // Vertical slots of the former drawbridge rising beside the door frame almost to the cornice
+        for (int y = 2; y <= 10; y++) {
+            p.set(GATE_X - 2, y, CZ2, AIR);
+            p.set(GATE_X + 3, y, CZ2, AIR);
+        }
+
         // The famous 1592 white marble inscription slab of Ahmet Pasha above the entrance
-        p.set(GATE_X - 1, 5, CZ2, CARVED);
-        p.set(GATE_X, 5, CZ2, MARBLE);
-        p.set(GATE_X + 1, 5, CZ2, MARBLE);
-        p.set(GATE_X + 2, 5, CZ2, CARVED);
+        p.set(GATE_X, 6, CZ2, MARBLE);
+        p.set(GATE_X + 1, 6, CZ2, MARBLE);
 
         // Plaques flanking the entrance portal in Greek and Russian
-        p.wallSign(GATE_X - 2, 3, CZ2 + 1, "dark_oak", Face.SOUTH, PLAQUE_EL);
-        p.wallSign(GATE_X + 3, 3, CZ2 + 1, "dark_oak", Face.SOUTH, PLAQUE_RU);
+        p.wallSign(GATE_X - 3, 3, CZ2 + 1, "dark_oak", Face.SOUTH, PLAQUE_EL);
+        p.wallSign(GATE_X + 4, 3, CZ2 + 1, "dark_oak", Face.SOUTH, PLAQUE_RU);
+    }
+
+    /**
+     * Battered masonry talus along the northern 12 m of the west wall, where the old mole wall meets
+     * the castle: 3 m deep at its foot in the moat channel, vertical up to y = 3 on its outer face,
+     * then a stepped slope rising to y = 5 against the wall; its south end is a vertical face.
+     */
+    private void talus(Plan p, Terrain t) {
+        for (int z = CZ1; z <= CZ1 + 11; z++) {
+            for (int x = CX1 - 3; x <= CX1 - 1; x++) {
+                int top = 2 + (x - (CX1 - 3)); // 2, 3, 4
+                foundation(p, t, x, z, b("stone"));
+                for (int y = -4; y <= top; y++) {
+                    p.set(x, y, z, ashlar(x, y, z));
+                }
+                p.set(x, top + 1, z, stairs(STAIRS_STONE, Face.EAST, false));
+            }
+        }
+    }
+
+    /** Small square loopholes (shallow dark recesses in the outer face) scattered over the walls. */
+    private void loopholes(Plan p) {
+        int[][] south = {{14, 8}, {35, 5}, {39, 8}, {45, 6}};
+        for (int[] h : south) {
+            p.set(h[0], h[1], CZ2, AIR);
+        }
+        int[][] north = {{15, 8}, {30, 8}, {37, 6}};
+        for (int[] h : north) {
+            p.set(h[0], h[1], CZ1, AIR);
+        }
+        int[][] west = {{12, 9}, {22, 8}};   // {z, y}
+        for (int[] h : west) {
+            p.set(CX1, h[1], h[0], AIR);
+        }
+        int[][] east = {{10, 8}, {20, 8}, {25, 6}};
+        for (int[] h : east) {
+            p.set(CX2, h[1], h[0], AIR);
+        }
     }
 
     private static final List<String> PLAQUE_EL = List.of("Κάστρο", "της Πάφου", "1592", "Κύπρος");
@@ -442,22 +527,23 @@ public final class Paphos implements Building {
         p.set(32, 5, 20, BARS);
 
         // 6. Deep splayed embrasures & barred windows in the 3-metre outer stone walls
-        // North sea embrasures (z = 8..10: outer bars at z = 8, open embrasure at z = 9..10)
-        embrasureZ(p, 12, 13, 3, 3, 9, 10, 8);  // NW Corner Dungeon
-        embrasureZ(p, 17, 18, 3, 4, 9, 10, 8);  // NW Vaulted Alcove
-        embrasureZ(p, 22, 23, 3, 3, 9, 10, 8);  // NW Prison Cell
-        embrasureZ(p, 42, 42, 3, 4, 9, 10, 8);  // East Grand Hall (north embrasure)
-        // South harbour embrasures (z = 25..27: outer bars at z = 27, open embrasure at z = 25..26)
-        embrasureZ(p, 17, 18, 2, 3, 25, 26, 27); // SW Vaulted Alcove low barred window
-        embrasureZ(p, 22, 23, 3, 3, 25, 26, 27); // SW Prison Cell
-        embrasureZ(p, 32, 33, 3, 3, 25, 26, 27); // SE Prison Cell
-        embrasureZ(p, 37, 37, 2, 3, 25, 26, 27); // SE Vaulted Alcove low barred window
-        embrasureZ(p, 42, 42, 3, 3, 25, 26, 27); // SE Corner Armory
+        // Outer face: segmental-arched opening; bars set deep in the innermost wall layer.
+        // North sea embrasures (outer face z = 8)
+        embrasureZ(p, 12, 13, 3, 3, CZ1, 1);  // NW Corner Dungeon
+        embrasureZ(p, 17, 18, 3, 4, CZ1, 1);  // NW Vaulted Alcove
+        embrasureZ(p, 22, 23, 3, 3, CZ1, 1);  // NW Prison Cell
+        embrasureZ(p, 42, 42, 3, 4, CZ1, 1);  // East Grand Hall (north embrasure)
+        // South harbour embrasures (outer face z = 27)
+        embrasureZ(p, 17, 18, 2, 3, CZ2, -1); // SW Vaulted Alcove low barred window
+        embrasureZ(p, 22, 23, 3, 3, CZ2, -1); // SW Prison Cell
+        embrasureZ(p, 32, 33, 3, 3, CZ2, -1); // SE Prison Cell
+        embrasureZ(p, 37, 37, 2, 3, CZ2, -1); // SE Vaulted Alcove low barred window
+        embrasureZ(p, 42, 42, 3, 3, CZ2, -1); // SE Corner Armory
         // West and East sea embrasures
-        embrasureX(p, 9, 10, 8, 3, 4, 20, 21);   // West End Hall
-        embrasureX(p, 45, 46, 47, 3, 4, 13, 14); // East Grand Hall (east north)
-        embrasureX(p, 45, 46, 47, 3, 4, 17, 18); // East Grand Hall (east south)
-        embrasureX(p, 45, 46, 47, 3, 3, 22, 23); // SE Corner Armory (east)
+        embrasureX(p, CX1, 1, 6, 6, 15, 16);   // West End Hall, high window just above the talus
+        embrasureX(p, CX2, -1, 3, 4, 13, 14);  // East Grand Hall (east north)
+        embrasureX(p, CX2, -1, 3, 4, 17, 18);  // East Grand Hall (east south)
+        embrasureX(p, CX2, -1, 3, 3, 22, 23);  // SE Corner Armory (east)
 
         // 7. Authentic room furnishings (leaving all doorway and gallery walking zones clear)
         // NW Corner Dungeon
@@ -576,25 +662,47 @@ public final class Paphos implements Building {
         }
     }
 
-    private static void embrasureZ(Plan p, int x1, int x2, int y1, int y2, int openZ1, int openZ2, int barZ) {
+    /**
+     * Window through the 3-block wall running along x, as seen in the photos: the outer layer has a
+     * segmental-arched opening (upside-down stair haunches in its top corners; a 1-wide window gets a
+     * 3-wide outer arch), the middle layer is open and the iron bars sit in the innermost layer.
+     */
+    private static void embrasureZ(Plan p, int x1, int x2, int y1, int y2, int outerZ, int inward) {
         for (int x = x1; x <= x2; x++) {
             for (int y = y1; y <= y2; y++) {
-                for (int z = openZ1; z <= openZ2; z++) {
-                    p.set(x, y, z, AIR);
-                }
-                p.set(x, y, barZ, BARS);
+                p.set(x, y, outerZ + inward, AIR);
+                p.set(x, y, outerZ + 2 * inward, BARS_EW);
             }
+        }
+        int ox1 = x1 == x2 ? x1 - 1 : x1;
+        int ox2 = x1 == x2 ? x2 + 1 : x2;
+        int archY = Math.max(y2, y1 + 1);
+        for (int x = ox1; x <= ox2; x++) {
+            for (int y = y1; y < archY; y++) {
+                p.set(x, y, outerZ, AIR);
+            }
+            p.set(x, archY, outerZ, x == ox1 ? stairs(STAIRS_STONE, Face.WEST, true)
+                    : x == ox2 ? stairs(STAIRS_STONE, Face.EAST, true) : AIR);
         }
     }
 
-    private static void embrasureX(Plan p, int openX1, int openX2, int barX, int y1, int y2, int z1, int z2) {
+    /** Same as {@link #embrasureZ} for a wall running along z (west/east faces). */
+    private static void embrasureX(Plan p, int outerX, int inward, int y1, int y2, int z1, int z2) {
         for (int z = z1; z <= z2; z++) {
             for (int y = y1; y <= y2; y++) {
-                for (int x = openX1; x <= openX2; x++) {
-                    p.set(x, y, z, AIR);
-                }
-                p.set(barX, y, z, BARS);
+                p.set(outerX + inward, y, z, AIR);
+                p.set(outerX + 2 * inward, y, z, BARS_NS);
             }
+        }
+        int oz1 = z1 == z2 ? z1 - 1 : z1;
+        int oz2 = z1 == z2 ? z2 + 1 : z2;
+        int archY = Math.max(y2, y1 + 1);
+        for (int z = oz1; z <= oz2; z++) {
+            for (int y = y1; y < archY; y++) {
+                p.set(outerX, y, z, AIR);
+            }
+            p.set(outerX, archY, z, z == oz1 ? stairs(STAIRS_STONE, Face.NORTH, true)
+                    : z == oz2 ? stairs(STAIRS_STONE, Face.SOUTH, true) : AIR);
         }
     }
 
@@ -666,22 +774,51 @@ public final class Paphos implements Building {
             p.set(36, 12, z, WALL);
         }
 
-        // Perimeter parapet walls (y = 12..13)
+        // Rounded stone cornice (torus moulding) projecting around the whole block at roof level
         for (int x = CX1; x <= CX2; x++) {
-            p.set(x, 12, CZ1, ashlar(x, 12, CZ1));
-            p.set(x, 13, CZ1, WALL);
-            p.set(x, 12, CZ2, ashlar(x, 12, CZ2));
-            p.set(x, 13, CZ2, WALL);
+            p.set(x, deckY, CZ1 - 1, stairs(STAIRS_STONE, Face.SOUTH, true));
+            p.set(x, deckY, CZ2 + 1, stairs(STAIRS_STONE, Face.NORTH, true));
         }
         for (int z = CZ1; z <= CZ2; z++) {
-            p.set(CX1, 12, z, ashlar(CX1, 12, z));
-            p.set(CX1, 13, z, WALL);
-            p.set(CX2, 12, z, ashlar(CX2, 12, z));
-            p.set(CX2, 13, z, WALL);
+            p.set(CX1 - 1, deckY, z, stairs(STAIRS_STONE, Face.EAST, true));
+            p.set(CX2 + 1, deckY, z, stairs(STAIRS_STONE, Face.WEST, true));
+        }
+        for (int x : new int[]{CX1 - 1, CX2 + 1}) {
+            for (int z : new int[]{CZ1 - 1, CZ2 + 1}) {
+                p.set(x, deckY, z, b(SLAB_STONE) + "[type=top]");
+            }
         }
 
-        // 12 distinct cannon embrasures: 4 North (clearing stairwell at x = 32..37), 4 South, 2 West, 2 East
-        int[] northXs = {13, 21, 31, 42};
+        // Intact solid stone parapet (y = 12..13), pierced only by the cannon embrasures
+        for (int x = CX1; x <= CX2; x++) {
+            for (int y = 12; y <= 13; y++) {
+                p.set(x, y, CZ1, ashlar(x, y, CZ1));
+                p.set(x, y, CZ2, ashlar(x, y, CZ2));
+            }
+        }
+        for (int z = CZ1; z <= CZ2; z++) {
+            for (int y = 12; y <= 13; y++) {
+                p.set(CX1, y, z, ashlar(CX1, y, z));
+                p.set(CX2, y, z, ashlar(CX2, y, z));
+            }
+        }
+
+        // Raised 3 × 3 corner blocks standing two courses above the parapet line, with a capping course
+        for (int cx : new int[]{CX1, CX2 - 2}) {
+            for (int cz : new int[]{CZ1, CZ2 - 2}) {
+                for (int x = cx; x <= cx + 2; x++) {
+                    for (int z = cz; z <= cz + 2; z++) {
+                        for (int y = 12; y <= 14; y++) {
+                            p.set(x, y, z, ashlar(x, y, z));
+                        }
+                        p.set(x, 15, z, WARM);
+                    }
+                }
+            }
+        }
+
+        // 12 distinct cannon embrasures: 4 North (clear of the upper keep and stairwell), 4 South, 2 West, 2 East
+        int[] northXs = {12, 35, 39, 43};
         for (int ex : northXs) {
             cannon(p, ex, deckY + 1, CZ1, Face.NORTH);
         }
@@ -697,10 +834,10 @@ public final class Paphos implements Building {
             cannon(p, CX2, deckY + 1, ez, Face.EAST);
         }
 
-        // Roof corner lanterns on posts
+        // Lanterns on posts inside the raised corner blocks
         int[][] roofLanterns = {
-                {CX1 + 2, CZ1 + 2}, {CX2 - 2, CZ1 + 2},
-                {CX1 + 2, CZ2 - 2}, {CX2 - 2, CZ2 - 2}
+                {CX1 + 3, CZ1 + 3}, {CX2 - 3, CZ1 + 3},
+                {CX1 + 3, CZ2 - 3}, {CX2 - 3, CZ2 - 3}
         };
         for (int[] rl : roofLanterns) {
             p.set(rl[0], 12, rl[1], WALL);
@@ -721,18 +858,24 @@ public final class Paphos implements Building {
 
     // ------------------------------------------------------------------ upper keep
 
+    /** Upper keep footprint: centred on the length of the fort, its back wall flush with the north face. */
+    static final int KX1 = 16, KX2 = 32, KZ1 = CZ1, KZ2 = CZ1 + 9;
+
     /**
-     * Authentic 3-room upper tower (x = 13..29, z = 13..22, 17 × 10 m, floor y = 11, roof y = 17):
+     * Authentic 3-room upper tower (x = 16..32, z = 8..17, 17 × 10 m, floor y = 11, roof y = 17), standing
+     * on the middle of the north side of the roof as in the aerial photos:
      * - Central Ottoman mosque with prayer carpets and mihrab, entered through a south double door.
      * - West garrison barracks (double door from mosque) with soldier bunks and chests.
      * - East commander's & armory room (double door from mosque) with desk, bookshelf, and equipment.
-     * - Tall barred windows, protruding limestone cornice molding, and flat viewing-deck parapet.
+     * - Tall barred windows, protruding limestone cornice molding, and a solid stone parapet.
      */
     private void upperKeep(Plan p) {
-        int kx1 = 13, kx2 = 29; // 17 blocks wide
-        int kz1 = 13, kz2 = 22; // 10 blocks deep
+        int kx1 = KX1, kx2 = KX2;
+        int kz1 = KZ1, kz2 = KZ2;
         int floorY = 11;
         int roofY = 17;
+        int west = kx1 + 5, east = kx1 + 11; // partition walls
+        int midZ = kz1 + 4;                  // side doors at midZ..midZ+1
 
         for (int x = kx1; x <= kx2; x++) {
             for (int z = kz1; z <= kz2; z++) {
@@ -742,6 +885,7 @@ public final class Paphos implements Building {
                         p.set(x, y, z, ashlar(x, y, z));
                     }
                 } else {
+                    p.set(x, floorY, z, paving(x, z));
                     for (int y = floorY + 1; y < roofY; y++) {
                         p.set(x, y, z, AIR);
                     }
@@ -750,71 +894,71 @@ public final class Paphos implements Building {
             }
         }
 
-        // Interior dividing walls dividing upper tower into West Barracks (14..17), Mosque (19..23), East Commander (25..28)
+        // Interior walls: West Barracks, central Mosque, East Commander's room
         for (int z = kz1 + 1; z <= kz2 - 1; z++) {
-            wallColumn(p, 18, z, floorY + 1, roofY - 1);
-            wallColumn(p, 24, z, floorY + 1, roofY - 1);
+            wallColumn(p, west, z, floorY + 1, roofY - 1);
+            wallColumn(p, east, z, floorY + 1, roofY - 1);
         }
 
         // Three double doors connecting terrace -> Mosque -> West & East rooms
-        p.doubleDoor(20, floorY + 1, kz2, DOOR, Face.NORTH);
-        p.doubleDoor(18, floorY + 1, 17, DOOR, Face.WEST);
-        p.doubleDoor(24, floorY + 1, 17, DOOR, Face.EAST);
+        p.doubleDoor(kx1 + 7, floorY + 1, kz2, DOOR, Face.NORTH);
+        p.doubleDoor(west, floorY + 1, midZ, DOOR, Face.WEST);
+        p.doubleDoor(east, floorY + 1, midZ, DOOR, Face.EAST);
 
-        // Tall iron-barred lattice windows characteristic of the upper tower
+        // Tall iron-barred windows (south front: one each side of the door; north: sea windows)
         for (int y = floorY + 2; y <= floorY + 4; y++) {
-            p.set(23, y, kz2, BARS);
-            p.set(21, y, kz1, BARS);
-            p.set(kx1, y, 17, BARS);
-            p.set(kx1, y, 18, BARS);
-            p.set(kx2, y, 17, BARS);
-            p.set(kx2, y, 18, BARS);
+            p.set(kx1 + 10, y, kz2, BARS);
+            p.set(kx1 + 8, y, kz1, BARS);
+            p.set(kx1, y, midZ, BARS_NS);
+            p.set(kx1, y, midZ + 1, BARS_NS);
+            p.set(kx2, y, midZ, BARS_NS);
+            p.set(kx2, y, midZ + 1, BARS_NS);
         }
         for (int y = floorY + 2; y <= floorY + 3; y++) {
-            p.set(15, y, kz2, BARS);
-            p.set(27, y, kz2, BARS);
-            p.set(15, y, kz1, BARS);
-            p.set(27, y, kz1, BARS);
+            p.set(kx1 + 2, y, kz2, BARS);
+            p.set(kx1 + 14, y, kz2, BARS);
+            p.set(kx1 + 2, y, kz1, BARS);
+            p.set(kx1 + 14, y, kz1, BARS);
         }
 
-        // Central Ottoman mosque: bordered prayer rugs (leaving door thresholds z = 21, x = 19, x = 23 clear)
-        for (int x = 20; x <= 22; x++) {
-            for (int z = 15; z <= 20; z++) {
-                boolean inner = (x == 21 && z >= 16 && z <= 19);
+        // Central Ottoman mosque: bordered prayer rugs (door thresholds left clear)
+        for (int x = kx1 + 7; x <= kx1 + 9; x++) {
+            for (int z = kz1 + 2; z <= kz1 + 7; z++) {
+                boolean inner = (x == kx1 + 8 && z >= kz1 + 3 && z <= kz1 + 6);
                 p.set(x, floorY + 1, z, b(inner ? "red_carpet" : "green_carpet"));
             }
         }
-        // Carved mihrab niche at south-east mosque wall and Quran bookshelf stand
-        p.set(23, floorY + 1, 21, CARVED);
-        p.set(23, floorY + 2, 21, stairs(STAIRS_STONE, Face.NORTH, true));
-        p.set(23, floorY + 3, 21, CARVED);
-        p.set(19, floorY + 1, 14, b("bookshelf"));
-        p.set(19, floorY + 2, 14, lantern(false));
+        // Carved mihrab niche and Quran bookshelf stand
+        p.set(kx1 + 10, floorY + 1, kz1 + 8, CARVED);
+        p.set(kx1 + 10, floorY + 2, kz1 + 8, stairs(STAIRS_STONE, Face.NORTH, true));
+        p.set(kx1 + 10, floorY + 3, kz1 + 8, CARVED);
+        p.set(kx1 + 6, floorY + 1, kz1 + 1, b("bookshelf"));
+        p.set(kx1 + 6, floorY + 2, kz1 + 1, lantern(false));
 
         // West garrison barracks: wooden bunks, pillows, chests, barrel, crafting bench
-        p.set(14, floorY + 1, 14, b("white_wool"));
-        p.set(14, floorY + 1, 15, slab("spruce_slab"));
-        p.set(14, floorY + 1, 20, slab("spruce_slab"));
-        p.set(14, floorY + 1, 21, b("white_wool"));
-        p.set(15, floorY + 1, 14, b("chest"));
-        p.set(16, floorY + 1, 14, b("barrel"));
-        p.set(15, floorY + 1, 21, b("chest"));
-        p.set(16, floorY + 1, 21, b("crafting_table"));
+        p.set(kx1 + 1, floorY + 1, kz1 + 1, b("white_wool"));
+        p.set(kx1 + 1, floorY + 1, kz1 + 2, slab("spruce_slab"));
+        p.set(kx1 + 1, floorY + 1, kz1 + 7, slab("spruce_slab"));
+        p.set(kx1 + 1, floorY + 1, kz1 + 8, b("white_wool"));
+        p.set(kx1 + 2, floorY + 1, kz1 + 1, b("chest"));
+        p.set(kx1 + 3, floorY + 1, kz1 + 1, b("barrel"));
+        p.set(kx1 + 2, floorY + 1, kz1 + 8, b("chest"));
+        p.set(kx1 + 3, floorY + 1, kz1 + 8, b("crafting_table"));
 
         // East commander's & armory room: desk, chair, bookshelf, chests, barrel, anvil
-        p.set(26, floorY + 1, 14, b("bookshelf"));
-        p.set(27, floorY + 1, 14, b("spruce_planks"));
-        p.set(28, floorY + 1, 14, b("spruce_planks"));
-        p.set(28, floorY + 2, 14, lantern(false));
-        p.set(27, floorY + 1, 15, stairs("oak_stairs", Face.NORTH, false));
-        p.set(28, floorY + 1, 20, b("chest"));
-        p.set(28, floorY + 1, 21, b("barrel"));
-        p.set(27, floorY + 1, 21, b("anvil"));
+        p.set(kx1 + 13, floorY + 1, kz1 + 1, b("bookshelf"));
+        p.set(kx1 + 14, floorY + 1, kz1 + 1, b("spruce_planks"));
+        p.set(kx1 + 15, floorY + 1, kz1 + 1, b("spruce_planks"));
+        p.set(kx1 + 15, floorY + 2, kz1 + 1, lantern(false));
+        p.set(kx1 + 14, floorY + 1, kz1 + 2, stairs("oak_stairs", Face.NORTH, false));
+        p.set(kx1 + 15, floorY + 1, kz1 + 7, b("chest"));
+        p.set(kx1 + 15, floorY + 1, kz1 + 8, b("barrel"));
+        p.set(kx1 + 14, floorY + 1, kz1 + 8, b("anvil"));
 
         // Hanging lanterns in all 3 rooms
-        for (int rx : new int[]{16, 21, 26}) {
-            p.set(rx, roofY - 1, 16, lantern(true));
-            p.set(rx, roofY - 1, 19, lantern(true));
+        for (int rx : new int[]{kx1 + 3, kx1 + 8, kx1 + 13}) {
+            p.set(rx, roofY - 1, kz1 + 3, lantern(true));
+            p.set(rx, roofY - 1, kz1 + 6, lantern(true));
         }
 
         // Protruding limestone cornice ring at roofY (characteristic Ottoman exterior trim)
@@ -828,27 +972,21 @@ public final class Paphos implements Building {
             p.set(kx2 + 1, roofY, z, cornice);
         }
 
-        // Flat upper viewing deck parapet (y = 18) with no central mast/beacon
+        // Solid stone parapet around the flat upper viewing deck (y = 18)
         for (int x = kx1; x <= kx2; x++) {
-            p.set(x, roofY + 1, kz1, WALL);
-            p.set(x, roofY + 1, kz2, WALL);
+            p.set(x, roofY + 1, kz1, ashlar(x, roofY + 1, kz1));
+            p.set(x, roofY + 1, kz2, ashlar(x, roofY + 1, kz2));
         }
         for (int z = kz1; z <= kz2; z++) {
-            p.set(kx1, roofY + 1, z, WALL);
-            p.set(kx2, roofY + 1, z, WALL);
+            p.set(kx1, roofY + 1, z, ashlar(kx1, roofY + 1, z));
+            p.set(kx2, roofY + 1, z, ashlar(kx2, roofY + 1, z));
         }
     }
 
     // ------------------------------------------------------------------ harbor promenade
 
-    /** Paphos harbor promenade: stone quay, mooring bollards, palm trees, and lantern posts. */
+    /** Paphos harbor promenade: paved quay, palm trees, and lantern posts. */
     private void promenadeAndHarbor(Plan p) {
-        // Mooring bollards along the water edge of the promenade (z = 36)
-        for (int x = 6; x <= EX - 6; x += 6) {
-            p.set(x, 1, 36, b("polished_andesite"));
-            p.set(x, 2, 36, slab("smooth_stone_slab"));
-        }
-
         // Promenade lantern posts
         int[][] posts = {
                 {GATE_X - 6, EZ - 2}, {GATE_X + 7, EZ - 2},

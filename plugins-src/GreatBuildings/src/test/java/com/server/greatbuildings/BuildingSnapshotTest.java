@@ -33,8 +33,8 @@ class BuildingSnapshotTest {
                     173061, 53, 4, 1,
                     "8ee22679b469108fa1086efcd609405f97c8c3c2c76d9af75f17cc50c07a1b94"),
             "paphos", new ExpectedSnapshot(
-                    95912, 71, 2, 1,
-                    "9ffd66379347071f13ef15d70919802e9b777c0d742d4dc02fc8dedd902c6de9"),
+                    96800, 77, 2, 1,
+                    "54645d9f9298ed4e6c1ac478842acbf7d518ec21d2dd19d51022f80c2a56c39b"),
             "kourion", new ExpectedSnapshot(
                     88987, 26, 2, 1,
                     "4e8ee7f9556cfb64d4acbf8eed151db6cfdd69faa0a3eecd6b4b558ee8b796a7"),
@@ -106,8 +106,28 @@ class BuildingSnapshotTest {
         // Main footprint 40 x 20 m (x = 8..47, z = 8..27) surrounded by sea/moat
         assertNotEquals("minecraft:water", plan.get(8, 1, 8));
         assertNotEquals("minecraft:water", plan.get(47, 1, 27));
-        assertEquals("minecraft:water", plan.get(7, 0, 8));
-        assertEquals("minecraft:water", plan.get(48, 0, 27));
+        // Sea level is y = -1: west moat channel, east sea, and the moat under the bridge arches
+        assertEquals("minecraft:water", plan.get(7, -1, 20));
+        assertEquals("minecraft:water", plan.get(48, -1, 27));
+        assertEquals(Plan.AIR, plan.get(7, 0, 20));
+        assertEquals(Plan.AIR, plan.get(27, 0, 30));
+        assertEquals("minecraft:water", plan.get(27, -1, 30));
+
+        // Rectangular outer doorway: dressed frame + flat lintel, drawbridge slots, marble slab above
+        assertEquals("minecraft:smooth_sandstone", plan.get(27, 4, 27));
+        assertEquals("minecraft:smooth_sandstone", plan.get(28, 4, 27));
+        for (int y = 2; y <= 10; y++) {
+            assertEquals(Plan.AIR, plan.get(25, y, 27));
+            assertEquals(Plan.AIR, plan.get(30, y, 27));
+        }
+        assertEquals("minecraft:calcite", plan.get(27, 6, 27));
+
+        // Intact parapet (no ruined breaches) and the cornice moulding at roof level
+        assertNotEquals(Plan.AIR, plan.get(25, 13, 27));
+        assertTrue(plan.get(25, 11, 28).contains("mud_brick_stairs"));
+        // West talus slopes up against the wall
+        assertTrue(plan.get(7, 5, 12).contains("stairs"));
+        assertTrue(plan.get(5, 3, 12).contains("stairs"));
     }
 
     @Test
@@ -144,7 +164,7 @@ class BuildingSnapshotTest {
     void allStairsAreAtLeastTwoBlocksWideAndWalkable() {
         BuildingCatalog catalog = new BuildingCatalog();
 
-        // Paphos: 2-wide eastbound north staircase (x = 28..37, z = 11..12), 4-wide bridge steps,
+        // Paphos: 2-wide eastbound north staircase (x = 28..37, z = 11..12), 2-wide bridge ramp,
         // longitudinal vaulted gallery, open skylight + cistern, under-stair vault, and 3-room flat-roof upper tower
         Plan paphos = new Plan(catalog.byId("paphos").bounds());
         catalog.byId("paphos").draw(paphos, FLAT_TERRAIN);
@@ -170,11 +190,19 @@ class BuildingSnapshotTest {
                 }
             }
         }
-        for (int x = 26; x <= 29; x++) {
-            String step = paphos.get(x, 1, 36);
-            assertTrue(step.contains("stairs") && step.contains("facing=north"),
-                    "Missing bridge stair at x=" + x);
-            assertEquals(Plan.AIR, paphos.get(x, 2, 36));
+        // Bridge: 2-wide walkway between wrought railings, ramping up from a half-block landing on the quay
+        for (int z = 28; z <= 36; z++) {
+            for (int x = 27; x <= 28; x++) {
+                assertSolidFloor(paphos, x, 1, z, "paphos bridge deck");
+                assertEquals(Plan.AIR, paphos.get(x, 2, z), "Bridge blocked at " + x + ",2," + z);
+                assertEquals(Plan.AIR, paphos.get(x, 3, z), "Bridge blocked at " + x + ",3," + z);
+            }
+            assertTrue(paphos.get(26, 2, z).contains("dark_oak_fence"));
+            assertTrue(paphos.get(29, 2, z).contains("dark_oak_fence"));
+        }
+        for (int x = 27; x <= 28; x++) {
+            assertTrue(paphos.get(x, 1, 36).contains("slab"), "Missing bridge ramp at x=" + x);
+            assertEquals(Plan.AIR, paphos.get(x, 1, 37));
         }
         for (int x = 12; x <= 43; x++) {
             for (int z = 17; z <= 18; z++) {
@@ -206,22 +234,23 @@ class BuildingSnapshotTest {
                 }
             }
         }
-        for (int rx : new int[]{16, 26}) {
-            for (int z = 17; z <= 18; z++) {
+        // Upper tower: x = 16..32, z = 8..17 (back wall flush with the north face)
+        for (int rx : new int[]{19, 29}) {
+            for (int z = 12; z <= 13; z++) {
                 for (int y = 12; y <= 15; y++) {
                     assertEquals(Plan.AIR, paphos.get(rx, y, z),
                             "Upper tower room blocked at " + rx + "," + y + "," + z);
                 }
             }
         }
-        for (int z = 17; z <= 18; z++) {
-            assertEquals("minecraft:red_carpet", paphos.get(21, 12, z));
+        for (int z = 12; z <= 13; z++) {
+            assertEquals("minecraft:red_carpet", paphos.get(24, 12, z));
             for (int y = 13; y <= 15; y++) {
-                assertEquals(Plan.AIR, paphos.get(21, y, z), "Upper tower mosque blocked at 21," + y + "," + z);
+                assertEquals(Plan.AIR, paphos.get(24, y, z), "Upper tower mosque blocked at 24," + y + "," + z);
             }
         }
-        for (int x = 13; x <= 29; x++) {
-            for (int z = 13; z <= 22; z++) {
+        for (int x = 16; x <= 32; x++) {
+            for (int z = 8; z <= 17; z++) {
                 assertEquals(Plan.AIR, paphos.get(x, 19, z));
                 assertEquals(Plan.AIR, paphos.get(x, 20, z));
             }
@@ -368,9 +397,9 @@ class BuildingSnapshotTest {
         assertWalkableDoubleDoor(paphos, 32, 2, 20, Face.SOUTH);
         assertWalkableDoubleDoor(paphos, 35, 2, 15, Face.NORTH);
         assertWalkableDoubleDoor(paphos, 41, 2, 20, Face.SOUTH);
-        assertWalkableDoubleDoor(paphos, 20, 12, 22, Face.NORTH);
-        assertWalkableDoubleDoor(paphos, 18, 12, 17, Face.WEST);
-        assertWalkableDoubleDoor(paphos, 24, 12, 17, Face.EAST);
+        assertWalkableDoubleDoor(paphos, 23, 12, 17, Face.NORTH);
+        assertWalkableDoubleDoor(paphos, 21, 12, 12, Face.WEST);
+        assertWalkableDoubleDoor(paphos, 27, 12, 12, Face.EAST);
         for (int z = 11; z <= 12; z++) {
             for (int i = 0; i <= 9; i++) {
                 int x = 28 + i;
