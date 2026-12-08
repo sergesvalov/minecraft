@@ -1,6 +1,8 @@
 package com.server.greatbuildings.buildings;
 
 import com.server.greatbuildings.cyprus.ApolloKourion;
+import com.server.greatbuildings.cyprus.EustoliosHouse;
+import com.server.greatbuildings.cyprus.GladiatorsHouse;
 import com.server.greatbuildings.cyprus.Kourion;
 import com.server.greatbuildings.cyprus.Paphos;
 import com.server.greatbuildings.georgia.Bagrati;
@@ -28,6 +30,8 @@ public final class BuildingCatalog {
         register(new Paphos());
         register(new Kourion());
         register(new ApolloKourion());
+        register(new EustoliosHouse());
+        register(new GladiatorsHouse());
         register(new JerusalemTemple());
     }
 

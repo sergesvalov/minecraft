@@ -43,19 +43,27 @@ class BuildingSnapshotTest {
                     "9878543da38845b86f05b200cfc906a170874dd61cb5e6b590920978a35edb6f"),
             "temple", new ExpectedSnapshot(
                     650536, 38, 2, 1,
-                    "99c72e8d12186c71626f0b3809ba1b386597af126682b9244dcc929c2f90825b")
+                    "99c72e8d12186c71626f0b3809ba1b386597af126682b9244dcc929c2f90825b"),
+            "eustolios", new ExpectedSnapshot(
+                    51544, 102, 4, 1,
+                    "46f1cac28a4c6edb4ea2ece2079ce43d8fc14b4e197d51120d48bb069d7096d3"),
+            "gladiators", new ExpectedSnapshot(
+                    36929, 80, 4, 1,
+                    "4327bae95c36a660f3db91cd2019806566b0dd66b5cfa60f7d7aa0cf2cde915b")
     );
 
     @Test
     void catalogAndMetadataAreValid() {
         BuildingCatalog catalog = new BuildingCatalog();
-        assertEquals(6, catalog.all().size());
+        assertEquals(8, catalog.all().size());
         assertEquals(2, catalog.byCountry(Country.GEORGIA).size());
-        assertEquals(3, catalog.byCountry(Country.CYPRUS).size());
+        assertEquals(5, catalog.byCountry(Country.CYPRUS).size());
         assertEquals(1, catalog.byCountry(Country.ISRAEL).size());
         assertNotNull(catalog.byId("BAGRATI"));
         assertNotNull(catalog.byId("KOURION"));
         assertNotNull(catalog.byId("APOLLO"));
+        assertNotNull(catalog.byId("EUSTOLIOS"));
+        assertNotNull(catalog.byId("GLADIATORS"));
         assertNotNull(catalog.byId("TEMPLE"));
         assertNull(catalog.byId("unknown"));
 
@@ -536,6 +544,100 @@ class BuildingSnapshotTest {
         }
         fail(buildingId + " door missing facing at " + x + "," + y + "," + z + ": " + state);
         return Face.NORTH;
+    }
+
+    @Test
+    void eustoliosHouseHasPeristyleMosaicsHypocaustAndWalkableAccess() {
+        Building eustolios = new BuildingCatalog().byId("eustolios");
+        Plan plan = new Plan(eustolios.bounds());
+        eustolios.draw(plan, FLAT_TERRAIN);
+
+        // Entrance 5-wide steps (x = 24..28, z = 43) and 2-wide Praefurnium steps (x = 2, z = 10..11)
+        for (int x = 24; x <= 28; x++) {
+            assertTrue(plan.get(x, 1, 43).contains("stairs") && plan.get(x, 1, 43).contains("facing=north"));
+            assertEquals(Plan.AIR, plan.get(x, 2, 43));
+        }
+        for (int z = 10; z <= 11; z++) {
+            assertTrue(plan.get(2, 1, z).contains("stairs") && plan.get(2, 1, z).contains("facing=east"));
+            assertEquals(Plan.AIR, plan.get(2, 2, z));
+        }
+        // 4-wide marble steps into raised Frigidarium (x = 35..38, z = 17)
+        for (int x = 35; x <= 38; x++) {
+            assertTrue(plan.get(x, 2, 17).contains("stairs") && plan.get(x, 2, 17).contains("facing=north"));
+            assertEquals(Plan.AIR, plan.get(x, 3, 17));
+            assertEquals(Plan.AIR, plan.get(x, 3, 16));
+        }
+
+        // All 8 double doors walkable
+        assertWalkableDoubleDoor(plan, 25, 2, 41, Face.NORTH);
+        assertWalkableDoubleDoor(plan, 8, 2, 35, Face.SOUTH);
+        assertWalkableDoubleDoor(plan, 16, 2, 35, Face.SOUTH);
+        assertWalkableDoubleDoor(plan, 35, 2, 35, Face.SOUTH);
+        assertWalkableDoubleDoor(plan, 43, 2, 35, Face.SOUTH);
+        assertWalkableDoubleDoor(plan, 4, 2, 10, Face.EAST);
+        assertWalkableDoubleDoor(plan, 20, 3, 10, Face.EAST);
+        assertWalkableDoubleDoor(plan, 29, 3, 10, Face.EAST);
+
+        // Peristyle fish pond & fountain, Ktisis mosaic center, plunge pools, glazed terracotta mosaics
+        assertEquals("minecraft:water", plan.get(25, 1, 25));
+        assertEquals("minecraft:chiseled_quartz_block", plan.get(26, 2, 25));
+        assertEquals("minecraft:orange_terracotta", plan.get(36, 2, 10));
+        assertEquals("minecraft:water", plan.get(15, 2, 7));
+        assertEquals("minecraft:water", plan.get(44, 2, 8));
+        assertTrue(plan.palette().stream().anyMatch(s -> s.startsWith("minecraft:blue_glazed_terracotta")));
+        assertTrue(plan.palette().stream().anyMatch(s -> s.startsWith("minecraft:orange_glazed_terracotta")));
+
+        // Sub-floor Hypocaust under Caldarium & Tepidarium with glass viewing windows
+        assertEquals("minecraft:glass", plan.get(14, 2, 12));
+        assertEquals(Plan.AIR, plan.get(14, 1, 12));
+        assertEquals("minecraft:magma_block", plan.get(14, 0, 12));
+        assertEquals("minecraft:glass", plan.get(24, 2, 9));
+        assertEquals("minecraft:magma_block", plan.get(24, 0, 9));
+    }
+
+    @Test
+    void gladiatorsHouseHasAtriumTriforiumMosaicsAndBaths() {
+        Building gladiators = new BuildingCatalog().byId("gladiators");
+        Plan plan = new Plan(gladiators.bounds());
+        gladiators.draw(plan, FLAT_TERRAIN);
+
+        // 4-wide entrance stairs (x = 20..23, z = 37) and 3-wide bath stairs (x = 34..36, z = 26)
+        for (int x = 20; x <= 23; x++) {
+            assertTrue(plan.get(x, 1, 37).contains("stairs") && plan.get(x, 1, 37).contains("facing=north"));
+            assertEquals(Plan.AIR, plan.get(x, 2, 37));
+        }
+        for (int x = 34; x <= 36; x++) {
+            assertTrue(plan.get(x, 2, 26).contains("stairs") && plan.get(x, 2, 26).contains("facing=north"));
+            assertEquals(Plan.AIR, plan.get(x, 3, 26));
+            assertEquals(Plan.AIR, plan.get(x, 3, 25));
+        }
+
+        // All 6 double doors walkable
+        assertWalkableDoubleDoor(plan, 21, 2, 35, Face.NORTH);
+        assertWalkableDoubleDoor(plan, 11, 2, 9, Face.WEST);
+        assertWalkableDoubleDoor(plan, 11, 2, 18, Face.WEST);
+        assertWalkableDoubleDoor(plan, 11, 2, 26, Face.WEST);
+        assertWalkableDoubleDoor(plan, 30, 2, 27, Face.EAST);
+        assertWalkableDoubleDoor(plan, 34, 3, 15, Face.NORTH);
+
+        // Triforium triple colonnaded openings into North Reception Hall (z = 14)
+        for (int tx : new int[]{14, 19, 24}) {
+            for (int x = tx; x <= tx + 2; x++) {
+                for (int y = 2; y <= 5; y++) {
+                    assertEquals(Plan.AIR, plan.get(x, y, 14));
+                }
+            }
+        }
+
+        // Impluvium, East Portico gladiator combat mosaic panels + inscriptions, eastern bath pools & hypocaust
+        assertEquals("minecraft:water", plan.get(21, 1, 31));
+        assertEquals("minecraft:yellow_terracotta", plan.get(27, 1, 18));
+        assertEquals("minecraft:gold_block", plan.get(27, 1, 23));
+        assertTrue(plan.signs.stream().anyMatch(s -> s.lines().get(0).contains("ΜΑΡΓΑΡΙΤΗΣ")));
+        assertEquals("minecraft:water", plan.get(37, 2, 19));
+        assertEquals("minecraft:water", plan.get(35, 2, 7));
+        assertEquals("minecraft:glass", plan.get(34, 2, 11));
+        assertEquals("minecraft:magma_block", plan.get(34, 0, 11));
     }
 
     @Test
