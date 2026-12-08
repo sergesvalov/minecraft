@@ -16,6 +16,7 @@ import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +39,7 @@ public final class BuildJob {
     private final int anchorLocalX, anchorLocalZ;
     private final StructureRotation rotation;
     private final UUID owner;
+    private final SeatManager seatManager;
     private final int writesPerTick;
     private final int checksPerTick;
 
@@ -53,7 +55,7 @@ public final class BuildJob {
 
     public BuildJob(JavaPlugin plugin, Building building, World world,
                     int anchorWorldX, int oy, int anchorWorldZ,
-                    StructureRotation rotation, UUID owner) {
+                    StructureRotation rotation, UUID owner, SeatManager seatManager) {
         this.plugin = plugin;
         this.building = building;
         this.world = world;
@@ -65,6 +67,7 @@ public final class BuildJob {
         this.anchorLocalZ = anchor[1];
         this.rotation = rotation;
         this.owner = owner;
+        this.seatManager = seatManager;
         this.writesPerTick = Math.max(100, plugin.getConfig().getInt("blocks-per-tick", 4000));
         this.checksPerTick = Math.max(writesPerTick, plugin.getConfig().getInt("checks-per-tick", 30000));
 
@@ -174,7 +177,7 @@ public final class BuildJob {
             if (step()) {
                 task.cancel();
                 BlockDecorator.decorate(plan, world, building,
-                        anchorLocalX, anchorLocalZ, anchorWorldX, oy, anchorWorldZ, rotation);
+                        anchorLocalX, anchorLocalZ, anchorWorldX, oy, anchorWorldZ, rotation, seatManager);
                 releaseChunks();
                 finished = true;
                 done.accept(null);
@@ -221,6 +224,9 @@ public final class BuildJob {
     public void undo(Runnable done) {
         finished = false;
         acquireChunks();
+        if (seatManager != null) {
+            seatManager.removeCushions(world, worldBox());
+        }
         tell("Разбираю " + building.title() + "...");
         task = Bukkit.getScheduler().runTaskTimer(plugin, new Runnable() {
             int i = undoLog.size() - 1;
@@ -246,6 +252,12 @@ public final class BuildJob {
                 }
             }
         }, 1L, 1L);
+    }
+
+    private BoundingBox worldBox() {
+        int[] wb = Placement.worldBounds(building, anchorWorldX, anchorWorldZ, rotation);
+        int[] b = building.bounds();
+        return new BoundingBox(wb[0], oy + b[1], wb[1], wb[2] + 1, oy + b[4] + 1, wb[3] + 1);
     }
 
     public int changedBlocks() {

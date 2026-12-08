@@ -14,6 +14,7 @@ import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.LecternInventory;
 import org.bukkit.inventory.meta.BookMeta;
+import org.bukkit.util.BoundingBox;
 
 /**
  * Populates block entities (waxed sign texts and lectern history books) once all blocks are in the world.
@@ -26,7 +27,7 @@ public final class BlockDecorator {
     public static void decorate(Plan plan, World world, Building building,
                                 int anchorLocalX, int anchorLocalZ,
                                 int anchorWorldX, int oy, int anchorWorldZ,
-                                StructureRotation rotation) {
+                                StructureRotation rotation, SeatManager seatManager) {
         for (Plan.SignText text : plan.signs) {
             int wx = Placement.toWorldX(text.x(), text.z(), anchorLocalX, anchorLocalZ, anchorWorldX, rotation);
             int wz = Placement.toWorldZ(text.x(), text.z(), anchorLocalX, anchorLocalZ, anchorWorldZ, rotation);
@@ -46,6 +47,18 @@ public final class BlockDecorator {
             if (world.getBlockAt(wx, oy + pos[1], wz).getState() instanceof Lectern lectern
                     && lectern.getInventory() instanceof LecternInventory inventory) {
                 inventory.setBook(book.clone());
+            }
+        }
+        if (seatManager != null) {
+            int[] wb = Placement.worldBounds(building, anchorWorldX, anchorWorldZ, rotation);
+            int[] b = building.bounds();
+            BoundingBox box = new BoundingBox(wb[0], oy + b[1], wb[1], wb[2] + 1, oy + b[4] + 1, wb[3] + 1);
+            seatManager.removeCushions(world, box);
+            for (Plan.Seat seat : plan.seats) {
+                int wx = Placement.toWorldX(seat.x(), seat.z(), anchorLocalX, anchorLocalZ, anchorWorldX, rotation);
+                int wz = Placement.toWorldZ(seat.x(), seat.z(), anchorLocalX, anchorLocalZ, anchorWorldZ, rotation);
+                Material mat = Material.matchMaterial(seat.carpet());
+                seatManager.placeCushion(world, wx, oy + seat.y(), wz, mat != null ? mat : Material.RED_CARPET);
             }
         }
     }

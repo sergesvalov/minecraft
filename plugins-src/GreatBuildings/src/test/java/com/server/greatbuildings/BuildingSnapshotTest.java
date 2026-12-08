@@ -25,34 +25,34 @@ class BuildingSnapshotTest {
 
     private static final Terrain FLAT_TERRAIN = (x, z) -> -1;
 
-    private record ExpectedSnapshot(int nonNull, int palette, int signs, int lecterns, String sha256) {
+    private record ExpectedSnapshot(int nonNull, int palette, int signs, int lecterns, int seats, String sha256) {
     }
 
     private static final Map<String, ExpectedSnapshot> EXPECTED = Map.of(
             "svetitskhoveli", new ExpectedSnapshot(
-                    707268, 62, 7, 1,
-                    "3927cc3a648949663995d1383299e23a4ef4ce853594e2cef6945d8dbc2c975b"),
+                    707268, 62, 7, 1, 17,
+                    "2503fadf9c5842a482b5fb3bc2a738315cb30f7d12acf70738741550eb212732"),
             "bagrati", new ExpectedSnapshot(
-                    173061, 53, 4, 1,
-                    "9cfe89fc1700b3cb085ac6152c738ce78c9b542514e5936c6f93c62bc4bd44dd"),
+                    173061, 52, 4, 1, 25,
+                    "5b9030b413ce626db233aa2fac681f8e7b9a3224534d43f953420fa1e6b961e2"),
             "paphos", new ExpectedSnapshot(
-                    96320, 77, 2, 1,
-                    "5a86be22b1c43e04b5979e4d2241879c5d88f30c02a7039328b455e88f43fd4d"),
+                    96320, 78, 2, 1, 11,
+                    "b4aae0221419ae188566b67168558840638b4d09d112e4c3fcf28493b61f1408"),
             "kourion", new ExpectedSnapshot(
-                    88987, 26, 2, 1,
+                    88987, 26, 2, 1, 0,
                     "b1b911d61a703ab9def3f5e0833c828f781b97a0a844383b0c0f6697b1e68b69"),
             "apollo", new ExpectedSnapshot(
-                    24025, 31, 2, 1,
-                    "9878543da38845b86f05b200cfc906a170874dd61cb5e6b590920978a35edb6f"),
+                    24025, 33, 2, 1, 4,
+                    "58ec6862813a0c209c90f382da94074615948812231c10a6ada9ca547475b35a"),
             "temple", new ExpectedSnapshot(
-                    650536, 38, 2, 1,
+                    650536, 38, 2, 1, 0,
                     "99c72e8d12186c71626f0b3809ba1b386597af126682b9244dcc929c2f90825b"),
             "eustolios", new ExpectedSnapshot(
-                    51544, 102, 4, 1,
-                    "d544ee3ad28e5367c830b3069ae6dd74ba0614584a9cb98385bfad527bd8af05"),
+                    51544, 105, 4, 1, 21,
+                    "8e4e9e2ad1f0bda0e58b2523a678ff48c54128985c3132d3a0a9d39f3cf7e6ab"),
             "gladiators", new ExpectedSnapshot(
-                    36929, 89, 4, 1,
-                    "cbf9b22c0ac0a4fb42a6b1486ac18ca8ea469f5d186286ee2722eac97a5bba67")
+                    36929, 90, 4, 1, 15,
+                    "556eb6b63a855e62e5e827ad20f53a3ee1dcdb3f1f8a227e3c89639c2a829284")
     );
 
     @Test
@@ -820,6 +820,35 @@ class BuildingSnapshotTest {
     }
 
     @Test
+    void everyRegisteredSeatIsBottomStairWithOpenHeadroom() {
+        BuildingCatalog catalog = new BuildingCatalog();
+        Map<String, Integer> counts = new java.util.HashMap<>();
+        for (Building b : catalog.all()) {
+            Plan plan = new Plan(b.bounds());
+            b.draw(plan, FLAT_TERRAIN);
+            counts.put(b.id(), plan.seats.size());
+
+            for (Plan.Seat seat : plan.seats) {
+                String block = plan.get(seat.x(), seat.y(), seat.z());
+                assertNotNull(block, b.id() + " missing seat block at " + seat.x() + "," + seat.y() + "," + seat.z());
+                assertTrue(block.contains("_stairs[") && block.contains("half=bottom"),
+                        b.id() + " seat must be bottom stair at " + seat.x() + "," + seat.y() + "," + seat.z() + ": " + block);
+                assertEquals(Plan.AIR, plan.get(seat.x(), seat.y() + 1, seat.z()),
+                        b.id() + " seat headroom+1 blocked at " + seat.x() + "," + seat.y() + "," + seat.z());
+                assertEquals(Plan.AIR, plan.get(seat.x(), seat.y() + 2, seat.z()),
+                        b.id() + " seat headroom+2 blocked at " + seat.x() + "," + seat.y() + "," + seat.z());
+                assertTrue(seat.carpet().endsWith("_carpet"), b.id() + " invalid cushion material: " + seat.carpet());
+            }
+        }
+        assertTrue(counts.get("eustolios") >= 21);
+        assertTrue(counts.get("gladiators") >= 15);
+        assertTrue(counts.get("paphos") >= 11);
+        assertTrue(counts.get("bagrati") >= 15);
+        assertTrue(counts.get("svetitskhoveli") >= 15);
+        assertEquals(4, counts.get("apollo"));
+    }
+
+    @Test
     void refactoredBuildingsMatchExactBaselineSnapshots() throws Exception {
         BuildingCatalog catalog = new BuildingCatalog();
         for (Building b : catalog.all()) {
@@ -843,18 +872,23 @@ class BuildingSnapshotTest {
             for (int[] lec : plan.lecterns) {
                 md.update(("LECTERN:" + lec[0] + "," + lec[1] + "," + lec[2] + "\n").getBytes(StandardCharsets.UTF_8));
             }
+            for (Plan.Seat seat : plan.seats) {
+                md.update(("SEAT:" + seat.x() + "," + seat.y() + "," + seat.z() + ":" + seat.carpet() + "\n")
+                        .getBytes(StandardCharsets.UTF_8));
+            }
             String hash = HexFormat.of().formatHex(md.digest());
 
             ExpectedSnapshot exp = EXPECTED.get(b.id());
             if (exp == null) {
-                System.out.printf("NEW SNAPSHOT %s nonNull=%d palette=%d signs=%d lecterns=%d sha256=%s%n",
-                        b.id(), nonNull, palette.size(), plan.signs.size(), plan.lecterns.size(), hash);
+                System.out.printf("NEW SNAPSHOT %s nonNull=%d palette=%d signs=%d lecterns=%d seats=%d sha256=%s%n",
+                        b.id(), nonNull, palette.size(), plan.signs.size(), plan.lecterns.size(), plan.seats.size(), hash);
                 continue;
             }
             assertEquals(exp.nonNull(), nonNull, b.id() + " nonNull");
             assertEquals(exp.palette(), palette.size(), b.id() + " palette");
             assertEquals(exp.signs(), plan.signs.size(), b.id() + " signs");
             assertEquals(exp.lecterns(), plan.lecterns.size(), b.id() + " lecterns");
+            assertEquals(exp.seats(), plan.seats.size(), b.id() + " seats");
             assertEquals(exp.sha256(), hash, b.id() + " sha256");
         }
     }

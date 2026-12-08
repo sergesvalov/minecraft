@@ -34,16 +34,18 @@ public final class BuildManager {
     private final JavaPlugin plugin;
     private final BuildingCatalog catalog;
     private final BuildingRegistry registry;
+    private final SeatManager seatManager;
     private final Map<UUID, Pending> pendingByPlayer = new HashMap<>();
 
     private BuildJob running;
     private BuildJob last;
     private BuildingRegistry.Entry lastEntry;
 
-    public BuildManager(JavaPlugin plugin, BuildingCatalog catalog, BuildingRegistry registry) {
+    public BuildManager(JavaPlugin plugin, BuildingCatalog catalog, BuildingRegistry registry, SeatManager seatManager) {
         this.plugin = plugin;
         this.catalog = catalog;
         this.registry = registry;
+        this.seatManager = seatManager;
     }
 
     public void prepare(Player player, Building building) {
@@ -94,7 +96,7 @@ public final class BuildManager {
         pendingByPlayer.remove(player.getUniqueId());
 
         BuildJob job = new BuildJob(plugin, p.building(), p.world(),
-                p.anchorX(), p.oy(), p.anchorZ(), p.rotation(), player.getUniqueId());
+                p.anchorX(), p.oy(), p.anchorZ(), p.rotation(), player.getUniqueId(), seatManager);
         running = job;
         job.start(error -> {
             if (running == job) {

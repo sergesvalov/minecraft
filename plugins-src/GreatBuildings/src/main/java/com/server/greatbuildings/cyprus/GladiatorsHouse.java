@@ -435,8 +435,8 @@ public final class GladiatorsHouse implements Building {
         p.wallSign(29, 3, 23, "oak", Face.WEST, List.of("ΛΥΤΡΑΣ", "ΔΑΡΙΟΣ", "Судья с жезлом", "Курион"));
 
         // North Triforium reception hall furniture
-        p.set(14, 2, 6, b("red_wool"));
-        p.set(15, 2, 6, slab("oak_slab"));
+        p.seat(14, 2, 6, "oak_stairs", Face.NORTH, "red_carpet");
+        p.seat(15, 2, 6, "oak_stairs", Face.NORTH, "red_carpet");
         p.set(20, 2, 6, MARBLE_BLOCK);
         p.set(21, 2, 6, MARBLE_BLOCK);
         p.set(20, 3, 6, candles(3));
@@ -445,6 +445,7 @@ public final class GladiatorsHouse implements Building {
 
         // NW Master Cubiculum
         p.set(5, 2, 6, b("red_wool"));
+        p.set(5, 3, 6, b("red_carpet"));
         p.set(6, 2, 6, slab("oak_slab"));
         p.set(5, 2, 13, b("chest"));
         p.set(6, 2, 13, b("bookshelf"));
@@ -454,30 +455,30 @@ public final class GladiatorsHouse implements Building {
         p.set(5, 2, 17, b("smithing_table"));
         p.set(5, 2, 22, b("chest"));
         p.set(6, 2, 22, b("barrel"));
-        p.set(6, 2, 15, stairs("oak_stairs", Face.NORTH, false));
-        p.set(7, 2, 15, stairs("oak_stairs", Face.NORTH, false));
+        p.seat(6, 2, 15, "oak_stairs", Face.NORTH, "red_carpet");
+        p.seat(7, 2, 15, "oak_stairs", Face.NORTH, "red_carpet");
 
         // SW Dining & Guest Room
         p.set(5, 2, 33, b("oak_planks"));
         p.set(6, 2, 33, b("oak_planks"));
         p.set(5, 3, 33, candles(2));
-        p.set(5, 2, 31, stairs("oak_stairs", Face.NORTH, false));
+        p.seat(5, 2, 31, "oak_stairs", Face.NORTH, "orange_carpet");
         p.set(8, 2, 33, b("decorated_pot"));
 
         // Central courtyard garden benches
-        p.set(17, 2, 21, stairs("quartz_stairs", Face.WEST, false));
-        p.set(24, 2, 21, stairs("quartz_stairs", Face.EAST, false));
+        p.seat(17, 2, 21, MARBLE_STAIRS, Face.WEST, "yellow_carpet");
+        p.seat(24, 2, 21, MARBLE_STAIRS, Face.EAST, "yellow_carpet");
 
         // Apodyterium lockers & benches
         p.set(38, 2, 33, b("chest"));
         p.set(39, 2, 33, b("barrel"));
-        p.set(32, 2, 33, stairs("oak_stairs", Face.SOUTH, false));
-        p.set(33, 2, 33, stairs("oak_stairs", Face.SOUTH, false));
+        p.seat(32, 2, 33, "oak_stairs", Face.SOUTH, "blue_carpet");
+        p.seat(33, 2, 33, "oak_stairs", Face.SOUTH, "blue_carpet");
 
         // South Entry Atrium symmetric marble benches & amphorae
         for (int z = 31; z <= 33; z++) {
-            p.set(12, 2, z, stairs("quartz_stairs", Face.WEST, false));
-            p.set(29, 2, z, stairs("quartz_stairs", Face.EAST, false));
+            p.seat(12, 2, z, MARBLE_STAIRS, Face.WEST, "red_carpet");
+            p.seat(29, 2, z, MARBLE_STAIRS, Face.EAST, "red_carpet");
         }
         p.set(12, 2, 30, b("decorated_pot"));
         p.set(12, 2, 34, b("decorated_pot"));

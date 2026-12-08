@@ -580,14 +580,14 @@ public final class Paphos implements Building {
         p.set(16, 5, 12, b("spruce_slab") + "[type=top]");
         p.set(19, 5, 11, b("spruce_slab") + "[type=top]");
         p.set(19, 5, 12, b("spruce_slab") + "[type=top]");
-        p.set(17, 2, 11, stairs("oak_stairs", Face.NORTH, false));
-        p.set(18, 2, 11, stairs("oak_stairs", Face.NORTH, false));
+        p.seat(17, 2, 11, "oak_stairs", Face.NORTH, "brown_carpet");
+        p.seat(18, 2, 11, "oak_stairs", Face.NORTH, "brown_carpet");
 
         p.set(36, 5, 23, b("spruce_slab") + "[type=top]");
         p.set(36, 5, 24, b("spruce_slab") + "[type=top]");
         p.set(38, 5, 23, b("spruce_slab") + "[type=top]");
         p.set(38, 5, 24, b("spruce_slab") + "[type=top]");
-        p.set(37, 2, 24, stairs("oak_stairs", Face.SOUTH, false));
+        p.seat(37, 2, 24, "oak_stairs", Face.SOUTH, "brown_carpet");
 
         // SW, NW, SE Ottoman Prison Cells: stone bunks, iron bars, hanging chains
         p.set(21, 2, 24, slab(SLAB_STONE));
@@ -606,13 +606,13 @@ public final class Paphos implements Building {
         p.set(31, 5, 24, CHAIN);
 
         // Entrance Vestibule benches
-        p.set(26, 2, 22, stairs("oak_stairs", Face.WEST, false));
-        p.set(26, 2, 23, stairs("oak_stairs", Face.WEST, false));
-        p.set(29, 2, 22, stairs("oak_stairs", Face.EAST, false));
-        p.set(29, 2, 23, stairs("oak_stairs", Face.EAST, false));
+        p.seat(26, 2, 22, "oak_stairs", Face.WEST, "red_carpet");
+        p.seat(26, 2, 23, "oak_stairs", Face.WEST, "red_carpet");
+        p.seat(29, 2, 22, "oak_stairs", Face.EAST, "red_carpet");
+        p.seat(29, 2, 23, "oak_stairs", Face.EAST, "red_carpet");
 
         // Guard / ticket niche opposite the entrance (x = 28..31, z = 14)
-        p.set(28, 2, 14, stairs("oak_stairs", Face.NORTH, false));
+        p.seat(28, 2, 14, "oak_stairs", Face.NORTH, "brown_carpet");
         p.set(29, 2, 14, b("spruce_planks"));
         p.set(30, 2, 14, b("spruce_planks"));
         p.set(31, 2, 14, b("spruce_planks"));
@@ -631,8 +631,8 @@ public final class Paphos implements Building {
         p.set(41, 2, 11, b("chest"));
         p.set(43, 2, 11, b("barrel"));
         p.set(44, 2, 11, b("barrel"));
-        p.set(44, 2, 15, stairs("oak_stairs", Face.EAST, false));
-        p.set(44, 2, 16, stairs("oak_stairs", Face.EAST, false));
+        p.seat(44, 2, 15, "oak_stairs", Face.EAST, "brown_carpet");
+        p.seat(44, 2, 16, "oak_stairs", Face.EAST, "brown_carpet");
 
         // SE Corner Armory / Guard Chamber
         p.set(40, 2, 24, b("chest"));
@@ -937,9 +937,11 @@ public final class Paphos implements Building {
 
         // West garrison barracks: wooden bunks, pillows, chests, barrel, crafting bench
         p.set(kx1 + 1, floorY + 1, kz1 + 1, b("white_wool"));
+        p.set(kx1 + 1, floorY + 2, kz1 + 1, b("white_carpet"));
         p.set(kx1 + 1, floorY + 1, kz1 + 2, slab("spruce_slab"));
         p.set(kx1 + 1, floorY + 1, kz1 + 7, slab("spruce_slab"));
         p.set(kx1 + 1, floorY + 1, kz1 + 8, b("white_wool"));
+        p.set(kx1 + 1, floorY + 2, kz1 + 8, b("white_carpet"));
         p.set(kx1 + 2, floorY + 1, kz1 + 1, b("chest"));
         p.set(kx1 + 3, floorY + 1, kz1 + 1, b("barrel"));
         p.set(kx1 + 2, floorY + 1, kz1 + 8, b("chest"));
@@ -950,7 +952,7 @@ public final class Paphos implements Building {
         p.set(kx1 + 14, floorY + 1, kz1 + 1, b("spruce_planks"));
         p.set(kx1 + 15, floorY + 1, kz1 + 1, b("spruce_planks"));
         p.set(kx1 + 15, floorY + 2, kz1 + 1, lantern(false));
-        p.set(kx1 + 14, floorY + 1, kz1 + 2, stairs("oak_stairs", Face.NORTH, false));
+        p.seat(kx1 + 14, floorY + 1, kz1 + 2, "oak_stairs", Face.NORTH, "red_carpet");
         p.set(kx1 + 15, floorY + 1, kz1 + 7, b("chest"));
         p.set(kx1 + 15, floorY + 1, kz1 + 8, b("barrel"));
         p.set(kx1 + 14, floorY + 1, kz1 + 8, b("anvil"));

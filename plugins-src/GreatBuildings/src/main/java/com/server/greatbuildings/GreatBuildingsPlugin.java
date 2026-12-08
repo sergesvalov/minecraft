@@ -3,6 +3,7 @@ package com.server.greatbuildings;
 import com.server.greatbuildings.buildings.BuildingCatalog;
 import com.server.greatbuildings.command.GbCommand;
 import com.server.greatbuildings.engine.BuildManager;
+import com.server.greatbuildings.engine.SeatManager;
 import com.server.greatbuildings.storage.BuildingRegistry;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -13,6 +14,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class GreatBuildingsPlugin extends JavaPlugin {
 
     private BuildManager buildManager;
+    private SeatManager seatManager;
 
     @Override
     public void onEnable() {
@@ -20,7 +22,9 @@ public final class GreatBuildingsPlugin extends JavaPlugin {
 
         BuildingCatalog catalog = new BuildingCatalog();
         BuildingRegistry registry = new BuildingRegistry(getDataFolder(), getLogger());
-        buildManager = new BuildManager(this, catalog, registry);
+        seatManager = new SeatManager(this);
+        getServer().getPluginManager().registerEvents(seatManager, this);
+        buildManager = new BuildManager(this, catalog, registry, seatManager);
 
         var command = getCommand("greatbuildings");
         if (command != null) {
@@ -32,6 +36,9 @@ public final class GreatBuildingsPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (seatManager != null) {
+            seatManager.removeSeats();
+        }
         if (buildManager != null) {
             buildManager.shutdown();
         }

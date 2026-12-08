@@ -434,13 +434,14 @@ public final class Bagrati implements Building {
         setRel(p, 33, 3, 0, CARVED);
         setRel(p, 33, 4, 0, candles(3));
 
-        // Synthronon (semicircular tiered stone bench along the apse wall for clergy)
+        // Synthronon (semicircular tiered stone bench along the inner apse wall for clergy)
         for (int u = 32; u <= 37; u++) {
             for (int v = -6; v <= 6; v++) {
                 double d = Math.hypot(u - 29, v);
-                if (d >= 5.5 && d <= 7.2) {
+                if (depth(u, v) >= 3 && d >= 5.0 && d <= 6.9) {
                     Face f = (u - 29 >= Math.abs(v)) ? Face.EAST : (v > 0 ? Face.SOUTH : Face.NORTH);
                     setRel(p, u, 3, v, stairs(TRIM, f, false));
+                    p.cushion(CU + u, 3, CV + v, "red_carpet");
                 }
             }
         }
@@ -542,10 +543,13 @@ public final class Bagrati implements Building {
     private void interiorDetails(Plan p) {
         // Royal Throne / seat of King David the Builder at the South-West pier (u = 18, v = 3)
         setRel(p, 18, 2, 3, CARVED);
-        setRel(p, 18, 2, 2, stairs(TRIM, Face.NORTH, false));
-        setRel(p, 18, 3, 3, b("red_carpet"));
-        setRel(p, 18, 4, 3, WALL);
-        setRel(p, 18, 5, 3, slab("smooth_sandstone_slab"));
+        setRel(p, 18, 2, 2, stairs(TRIM, Face.SOUTH, false));
+        setRel(p, 18, 3, 3, stairs(TRIM, Face.SOUTH, false));
+        p.cushion(CU + 18, 3, CV + 3, "red_carpet");
+        for (int y = 2; y <= 6; y++) {
+            setRel(p, 18, y, 4, CARVED);
+        }
+        setRel(p, 18, 6, 3, slab("smooth_sandstone_slab"));
 
         // Baptismal font in the north aisle (u = 6, v = -7)
         setRel(p, 6, 2, -7, CARVED);

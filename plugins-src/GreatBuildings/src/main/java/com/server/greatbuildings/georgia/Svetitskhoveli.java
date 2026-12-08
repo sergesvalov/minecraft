@@ -929,6 +929,7 @@ public final class Svetitskhoveli implements Building {
                 if (d > 3.5 && d <= r) {
                     Face back = Math.abs(u - 46) >= Math.abs(v) ? Face.EAST : v > 0 ? Face.SOUTH : Face.NORTH;
                     set(p, u, 2, v, stairs(TRIM, back, false));
+                    p.cushion(CU + u, 2, CV + v, "red_carpet");
                 }
             }
         }

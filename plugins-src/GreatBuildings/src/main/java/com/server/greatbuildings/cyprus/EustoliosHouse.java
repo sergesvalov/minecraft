@@ -562,8 +562,8 @@ public final class EustoliosHouse implements Building {
 
         // Welcome Vestibule inscription plaque & benches
         p.wallSign(21, 3, 38, "oak", Face.EAST, List.of("Είσαγε επ' αγαθώ", "Входи на благо", "в вере и радости", "Курион"));
-        p.set(30, 2, 38, stairs("oak_stairs", Face.EAST, false));
-        p.set(30, 2, 39, stairs("oak_stairs", Face.EAST, false));
+        p.seat(30, 2, 38, "oak_stairs", Face.EAST, "red_carpet");
+        p.seat(30, 2, 39, "oak_stairs", Face.EAST, "red_carpet");
 
         // SW Pantry (x = 5..12, z = 36..40)
         p.set(5, 2, 40, b("barrel"));
@@ -576,34 +576,35 @@ public final class EustoliosHouse implements Building {
         p.set(14, 2, 40, b("bookshelf"));
         p.set(15, 2, 40, b("spruce_planks"));
         p.set(15, 3, 40, lantern(false));
-        p.set(16, 2, 40, stairs("oak_stairs", Face.SOUTH, false));
+        p.seat(16, 2, 40, "oak_stairs", Face.SOUTH, "red_carpet");
         p.set(19, 2, 40, b("chest"));
 
         // SE Guest Rooms 1 (33..39) & 2 (41..47)
         for (int rx : new int[]{33, 41}) {
             p.set(rx, 2, 40, b("red_wool"));
+            p.set(rx, 3, 40, b("red_carpet"));
             p.set(rx + 1, 2, 40, slab("oak_slab"));
             p.set(rx + 5, 2, 40, b("chest"));
             p.set(rx + 6, 2, 40, b("bookshelf"));
         }
 
-        // West Triclinium: U-shaped banquet couches around low marble table with candles
+        // West Triclinium: U-shaped cushioned banquet couches around low marble table with candles
         for (int z = 20; z <= 23; z++) {
-            p.set(6, 2, z, b("red_wool"));
+            p.seat(6, 2, z, "oak_stairs", Face.WEST, "red_carpet");
         }
         for (int x = 7; x <= 9; x++) {
-            p.set(x, 2, 19, b("red_wool"));
-            p.set(x, 2, 24, b("red_wool"));
+            p.seat(x, 2, 19, "oak_stairs", Face.NORTH, "red_carpet");
+            p.seat(x, 2, 24, "oak_stairs", Face.SOUTH, "red_carpet");
         }
         p.set(8, 2, 21, b("smooth_quartz"));
         p.set(8, 2, 22, b("smooth_quartz"));
         p.set(8, 3, 21, candles(3));
 
         // East Hall of Fish & Birds: marble museum benches & amphorae against outer wall
-        p.set(46, 2, 22, stairs("quartz_stairs", Face.EAST, false));
-        p.set(46, 2, 23, stairs("quartz_stairs", Face.EAST, false));
-        p.set(46, 2, 29, stairs("quartz_stairs", Face.EAST, false));
-        p.set(46, 2, 30, stairs("quartz_stairs", Face.EAST, false));
+        p.seat(46, 2, 22, MARBLE_STAIRS, Face.EAST, "light_blue_carpet");
+        p.seat(46, 2, 23, MARBLE_STAIRS, Face.EAST, "light_blue_carpet");
+        p.seat(46, 2, 29, MARBLE_STAIRS, Face.EAST, "light_blue_carpet");
+        p.seat(46, 2, 30, MARBLE_STAIRS, Face.EAST, "light_blue_carpet");
         p.set(46, 2, 19, b("decorated_pot"));
         p.set(46, 2, 33, b("decorated_pot"));
 
@@ -622,10 +623,10 @@ public final class EustoliosHouse implements Building {
         p.set(7, 2, 15, b("barrel"));
 
         // Tepidarium marble benches & Frigidarium apodyterium bench/lockers
-        p.set(22, 3, 5, stairs("quartz_stairs", Face.NORTH, false));
-        p.set(27, 3, 5, stairs("quartz_stairs", Face.NORTH, false));
-        p.set(43, 3, 14, stairs("oak_stairs", Face.SOUTH, false));
-        p.set(44, 3, 14, stairs("oak_stairs", Face.SOUTH, false));
+        p.seat(22, 3, 5, MARBLE_STAIRS, Face.NORTH, "orange_carpet");
+        p.seat(27, 3, 5, MARBLE_STAIRS, Face.NORTH, "orange_carpet");
+        p.seat(43, 3, 14, "oak_stairs", Face.SOUTH, "blue_carpet");
+        p.seat(44, 3, 14, "oak_stairs", Face.SOUTH, "blue_carpet");
         p.set(46, 3, 14, b("chest"));
 
         // Hanging lanterns in main rooms, porticoes, and baths

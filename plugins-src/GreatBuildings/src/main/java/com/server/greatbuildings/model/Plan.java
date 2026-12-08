@@ -21,8 +21,12 @@ public final class Plan {
 
     public final List<SignText> signs = new ArrayList<>();
     public final List<int[]> lecterns = new ArrayList<>();
+    public final List<Seat> seats = new ArrayList<>();
 
     public record SignText(int x, int y, int z, List<String> lines) {
+    }
+
+    public record Seat(int x, int y, int z, String carpet) {
     }
 
     public Plan(int[] bounds) {
@@ -119,6 +123,19 @@ public final class Plan {
     public void lectern(int x, int y, int z, Face facing) {
         set(x, y, z, States.facing("lectern", facing));
         lecterns.add(new int[]{x, y, z});
+    }
+
+    /** Places a bottom-half stair seat with {@code facing} as its backrest side and registers a cushion. */
+    public void seat(int x, int y, int z, String stairId, Face facing, String carpet) {
+        set(x, y, z, States.stairs(stairId, facing, false));
+        cushion(x, y, z, carpet);
+    }
+
+    /** Registers a cushion BlockDisplay to be placed on top of the seat at (x, y, z). */
+    public void cushion(int x, int y, int z, String carpet) {
+        if (contains(x, y, z)) {
+            seats.add(new Seat(x, y, z, carpet));
+        }
     }
 
     /** State at a cell, or null if untouched (or outside the box). */

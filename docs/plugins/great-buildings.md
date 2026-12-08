@@ -1,4 +1,4 @@
-# 🏛️ GreatBuildings (`v1.15`) — Великие здания мира
+# 🏛️ GreatBuildings (`v1.16`) — Великие здания мира
 
 [← К общему описанию](../../README.md) · [Техническая документация →](../technical.md)
 
@@ -72,7 +72,8 @@
 1. Чанки площадки загружаются асинхронно и удерживаются тикетами (`ChunkTicket`) на время стройки и разборки (`/gb undo`).
 2. Рельеф читается с главного потока, после чего `Plan` рисуется в асинхронном потоке.
 3. Блоки ставятся порциями по тикам; неизменяемые ячейки пропускаются, прогресс выводится в action bar.
-4. В конце [BlockDecorator](../../plugins-src/GreatBuildings/src/main/java/com/server/greatbuildings/engine/BlockDecorator.java) заполняет таблички, кладёт книгу истории на кафедру и сохраняет запись в `plugins/GreatBuildings/buildings.txt`.
+4. В конце [BlockDecorator](../../plugins-src/GreatBuildings/src/main/java/com/server/greatbuildings/engine/BlockDecorator.java) заполняет таблички, кладёт книгу истории на кафедру, раскладывает декоративные подушки (`SeatManager` — `BlockDisplay`) на лавки, кресла, ложа и трон и сохраняет запись в `plugins/GreatBuildings/buildings.txt`.
+5. На все сиденья с подушками (а также через `GSit` на каменные трибуны амфитеатра, кровати с коврами-подушками и др.) можно сесть правым кликом.
 
 | Ключ | По умолчанию | Описание |
 |---|---|---|

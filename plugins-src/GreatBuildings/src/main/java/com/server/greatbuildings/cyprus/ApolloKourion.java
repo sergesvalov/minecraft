@@ -155,6 +155,12 @@ public final class ApolloKourion implements Building {
         p.set(CX, 3, 23, b("campfire"));
         p.set(CX - 1, 2, 23, candles(3));
         p.set(CX + 1, 2, 23, candles(3));
+
+        // Marble sanctuary courtyard benches facing inward
+        p.seat(7, 1, 11, QUARTZ_STAIRS, Face.WEST, "white_carpet");
+        p.seat(7, 1, 12, QUARTZ_STAIRS, Face.WEST, "white_carpet");
+        p.seat(23, 1, 11, QUARTZ_STAIRS, Face.EAST, "white_carpet");
+        p.seat(23, 1, 12, QUARTZ_STAIRS, Face.EAST, "white_carpet");
     }
 
     private static void column(Plan p, int x, int z) {
