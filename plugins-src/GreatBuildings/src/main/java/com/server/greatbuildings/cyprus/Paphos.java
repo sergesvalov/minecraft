@@ -170,7 +170,7 @@ public final class Paphos implements Building {
 
                 boolean inCastleFootprint = (x >= CX1 && x <= CX2 && z >= CZ1 && z <= CZ2);
                 boolean westQuay = (x <= MOAT_W && z > CZ1 && z <= MOAT_S);
-                boolean southQuay = (z >= MOAT_S && z <= EZ && x <= EX);
+                boolean southQuay = (z >= MOAT_S && z <= EZ + 2 && x <= EX);
                 boolean curb = (x == MOAT_W && z > CZ1 && z <= MOAT_S) || (z == MOAT_S && x >= MOAT_W && x <= EX);
 
                 if (inCastleFootprint) {
@@ -645,11 +645,11 @@ public final class Paphos implements Building {
         // 8. Hanging lanterns along the central gallery, end halls, alcoves, and chambers
         int[][] hangingLanterns = {
                 {18, 7, 17}, {23, 7, 17}, {28, 7, 17}, {37, 7, 17},
-                {27, 6, 21}, {28, 6, 21},
-                {13, 6, 17}, {13, 6, 22},
-                {42, 6, 13}, {42, 6, 17},
+                {27, 7, 21}, {28, 7, 21},
+                {13, 7, 17}, {13, 7, 22},
+                {42, 7, 13}, {42, 7, 17},
                 {17, 6, 22}, {18, 6, 13}, {37, 6, 22},
-                {12, 5, 12}, {22, 5, 22}, {22, 5, 13}, {33, 5, 22}, {36, 5, 13}, {42, 5, 22}
+                {12, 6, 12}, {22, 6, 22}, {22, 6, 13}, {33, 6, 22}, {36, 6, 13}, {42, 6, 22}
         };
         for (int[] hl : hangingLanterns) {
             p.set(hl[0], hl[1], hl[2], lantern(true));

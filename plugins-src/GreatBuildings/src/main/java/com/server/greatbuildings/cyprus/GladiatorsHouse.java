@@ -196,11 +196,7 @@ public final class GladiatorsHouse implements Building {
         wallLineX(p, 12, 29, 29, 2, 7);
         clearBox(p, 20, 2, 29, 23, 6, 29);
 
-        // Side walls flanking the South Entry Atrium (x = 15, x = 28) leave clean service alcoves inside z = 30..34
-        wallLineZ(p, 15, 29, Z2, 2, 7);
-        wallLineZ(p, 28, 29, Z2, 2, 7);
-        clearBox(p, 15, 2, 31, 15, 5, 33);
-        clearBox(p, 28, 2, 31, 28, 5, 33);
+        // South Entry Atrium spans cleanly x = 12..29, z = 30..34 without narrow side slits
 
         // North Triforium wall (z = 14) with 3 wide 3-block colonnaded openings (x = 14..16, 19..21, 24..26)
         wallLineX(p, 12, 29, 14, 2, 7);
@@ -230,7 +226,7 @@ public final class GladiatorsHouse implements Building {
 
     private void atriumTriforiumAndMosaics(Plan p) {
         // 1. South Entry Atrium & marble impluvium (leaving z = 34 clear inside entrance double door)
-        for (int x = 16; x <= 27; x++) {
+        for (int x = 12; x <= 29; x++) {
             for (int z = 30; z <= 34; z++) {
                 p.set(x, 1, z, b((x + z) % 2 == 0 ? "white_terracotta" : "smooth_sandstone"));
             }
@@ -297,10 +293,10 @@ public final class GladiatorsHouse implements Building {
         }
         rosette2x2(p, 13, 1, 20, "yellow_glazed_terracotta");
 
-        // Famous East Portico Gladiator Combat Mosaic Gallery (x = 27..28, z = 17..25)
-        // Panel 1 (z = 17..19): Margarites vs Hellenikos; Panel 2 (z = 22..24): Lytras & referee Darios
-        drawGladiatorPanel(p, 27, 1, 17, "red_glazed_terracotta", "yellow_terracotta");
-        drawGladiatorPanel(p, 27, 1, 22, "orange_glazed_terracotta", "gold_block");
+        // Famous East Portico Gladiator Combat Mosaic Gallery (x = 27..29, z = 16..26)
+        // Panel 1 (z = 16..20): Margarites vs Hellenikos; Panel 2 (z = 22..26): Lytras & referee Darios
+        drawGladiatorPanel(p, 27, 1, 16, "red_glazed_terracotta", "orange_glazed_terracotta", "yellow_terracotta", false);
+        drawGladiatorPanel(p, 27, 1, 22, "orange_glazed_terracotta", "blue_glazed_terracotta", "gold_block", true);
 
         // 3. North Triforium Grand Reception Hall (x = 12..29, z = 6..13)
         for (int x = 12; x <= 29; x++) {
@@ -327,11 +323,17 @@ public final class GladiatorsHouse implements Building {
         }
     }
 
-    private static void drawGladiatorPanel(Plan p, int x0, int y, int z0, String fighterState, String centerState) {
-        for (int x = x0; x <= x0 + 1; x++) {
-            p.set(x, y, z0, b(fighterState));
-            p.set(x, y, z0 + 1, b(centerState));
-            p.set(x, y, z0 + 2, b(fighterState));
+    private static void drawGladiatorPanel(Plan p, int x0, int y, int z0,
+                                           String fighterA, String fighterB, String arenaCenter, boolean fullGoldBand) {
+        for (int dx = 0; dx < 3; dx++) {
+            p.set(x0 + dx, y, z0, dx == 1 ? b("gold_block") : b("black_terracotta"));
+            p.set(x0 + dx, y, z0 + 4, dx == 1 ? b("gold_block") : b("black_terracotta"));
+
+            Face aFace = dx < 1 ? Face.SOUTH : (dx == 1 ? Face.EAST : Face.WEST);
+            Face bFace = dx < 1 ? Face.NORTH : (dx == 1 ? Face.WEST : Face.EAST);
+            p.set(x0 + dx, y, z0 + 1, fighterA + "[facing=" + aFace.id() + "]");
+            p.set(x0 + dx, y, z0 + 3, fighterB + "[facing=" + bFace.id() + "]");
+            p.set(x0 + dx, y, z0 + 2, (fullGoldBand || dx == 1) ? b("gold_block") : b(arenaCenter));
         }
     }
 
@@ -472,6 +474,16 @@ public final class GladiatorsHouse implements Building {
         p.set(32, 2, 33, stairs("oak_stairs", Face.SOUTH, false));
         p.set(33, 2, 33, stairs("oak_stairs", Face.SOUTH, false));
 
+        // South Entry Atrium symmetric marble benches & amphorae
+        for (int z = 31; z <= 33; z++) {
+            p.set(12, 2, z, stairs("quartz_stairs", Face.WEST, false));
+            p.set(29, 2, z, stairs("quartz_stairs", Face.EAST, false));
+        }
+        p.set(12, 2, 30, b("decorated_pot"));
+        p.set(12, 2, 34, b("decorated_pot"));
+        p.set(29, 2, 30, b("decorated_pot"));
+        p.set(29, 2, 34, b("decorated_pot"));
+
         // Hanging lanterns
         int[][] lanterns = {
                 {21, 6, 33}, {21, 6, 9}, {14, 6, 9}, {27, 6, 9},
@@ -487,6 +499,20 @@ public final class GladiatorsHouse implements Building {
     // ------------------------------------------------------------------ terracotta pitched roofs
 
     private void roofs(Plan p) {
+        // Interior flat ceilings at y = 7 so hanging lanterns attach cleanly and rooms have no sky gaps
+        for (int x = X1 + 1; x <= X2 - 1; x++) {
+            for (int z = Z1 + 1; z <= Z2 - 1; z++) {
+                if ((x >= 15 && x <= 26 && z >= 17 && z <= 25) || (x >= 20 && x <= 23 && z >= 31 && z <= 32)) {
+                    continue;
+                }
+                String cur = p.get(x, 7, z);
+                if (cur == null || cur.equals(Plan.AIR)) {
+                    boolean bathWing = (x >= 31 && z <= 24);
+                    p.set(x, 7, z, b(bathWing ? "smooth_sandstone" : (x % 3 == 0 ? "spruce_planks" : "oak_planks")));
+                }
+            }
+        }
+
         for (int x = X1; x <= X2; x++) {
             for (int z = Z1; z <= Z2; z++) {
                 boolean openCourt = (x >= 16 && x <= 25 && z >= 18 && z <= 24);
@@ -500,6 +526,9 @@ public final class GladiatorsHouse implements Building {
                 }
                 int distOuter = Math.min(Math.min(x - X1, X2 - x), Math.min(z - Z1, Z2 - z));
                 int roofY = 8 + Math.min(3, distOuter / 3);
+                for (int y = 8; y < roofY; y++) {
+                    p.set(x, y, z, BRICK);
+                }
                 if (distOuter == 0) {
                     Face edgeFace = z == Z1 ? Face.SOUTH : (z == Z2 ? Face.NORTH : (x == X1 ? Face.EAST : Face.WEST));
                     p.set(x, 8, z, stairs(ROOF_STAIRS, edgeFace, false));

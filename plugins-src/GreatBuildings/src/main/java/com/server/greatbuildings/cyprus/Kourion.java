@@ -309,7 +309,7 @@ public final class Kourion implements Building {
                     }
                 }
             }
-            p.set(doorCenterX, 4, stageZ2, lantern(true));
+            p.set(doorCenterX, 5, stageZ2, lantern(true));
         }
     }
 

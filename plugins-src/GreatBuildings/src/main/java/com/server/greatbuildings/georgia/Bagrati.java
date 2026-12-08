@@ -807,8 +807,8 @@ public final class Bagrati implements Building {
         setRel(p, DOME_U, 6, 17, lantern(true));
 
         // Plaque at the south entrance in Georgian and Russian
-        p.wallSign(CU + DOME_U - 2, 3, CV + v2 + 1, "dark_oak", Face.SOUTH, PLAQUE_KA);
-        p.wallSign(CU + DOME_U + 2, 3, CV + v2 + 1, "dark_oak", Face.SOUTH, PLAQUE_RU);
+        p.wallSign(CU + u1, 3, CV + v2 + 1, "dark_oak", Face.SOUTH, PLAQUE_KA);
+        p.wallSign(CU + u2, 3, CV + v2 + 1, "dark_oak", Face.SOUTH, PLAQUE_RU);
     }
 
     /** Western entrance portico protecting the main western doors. */
@@ -855,7 +855,9 @@ public final class Bagrati implements Building {
         // Lectern with history book at the west entrance
         p.lectern(CU + u1 + 1, 2, CV + 2, Face.EAST);
 
-        // Lantern hanging in the portico
+        // Lantern hanging in the portico from the ridge keystone
+        setRel(p, -3, 8, 0, CARVED);
+        setRel(p, -3, 7, 0, CHAIN);
         setRel(p, -3, 6, 0, lantern(true));
 
         // Plaques on the west portico piers

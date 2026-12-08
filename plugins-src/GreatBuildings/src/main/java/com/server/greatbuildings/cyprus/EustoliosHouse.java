@@ -369,7 +369,7 @@ public final class EustoliosHouse implements Building {
                 p.set(x, 1, z, border ? b("red_terracotta") : b((x + z) % 2 == 0 ? "calcite" : "polished_andesite"));
             }
         }
-        rosette2x2(p, 8, 1, 21, "red_glazed_terracotta");
+        rosette2x2(p, 10, 1, 21, "red_glazed_terracotta");
         rosette2x2(p, 8, 1, 28, "yellow_glazed_terracotta");
 
         // 6. East Hall of Fish & Birds Mosaic (x = 40..47, z = 18..34)
@@ -495,7 +495,7 @@ public final class EustoliosHouse implements Building {
         }
 
         // Bath wing north arched windows overlooking the Mediterranean cliff
-        for (int wx : new int[]{15, 24, 25, 36, 44}) {
+        for (int wx : new int[]{15, 24, 25, 33, 39, 44}) {
             p.set(wx, 4, Z1, BARS);
             p.set(wx, 5, Z1, BARS);
         }
@@ -595,8 +595,8 @@ public final class EustoliosHouse implements Building {
             p.set(x, 2, 19, b("red_wool"));
             p.set(x, 2, 24, b("red_wool"));
         }
-        p.set(8, 2, 21, slab("smooth_quartz_slab"));
-        p.set(8, 2, 22, slab("smooth_quartz_slab"));
+        p.set(8, 2, 21, b("smooth_quartz"));
+        p.set(8, 2, 22, b("smooth_quartz"));
         p.set(8, 3, 21, candles(3));
 
         // East Hall of Fish & Birds: marble museum benches & amphorae against outer wall
@@ -643,6 +643,32 @@ public final class EustoliosHouse implements Building {
     // ------------------------------------------------------------------ terracotta pitched roofs
 
     private void roofs(Plan p) {
+        // Interior flat ceilings so hanging lanterns attach cleanly and rooms have no sky gaps
+        for (int x = X1 + 1; x <= X2 - 1; x++) {
+            for (int z = 17; z <= Z2 - 1; z++) {
+                if (x >= 18 && x <= 34 && z >= 21 && z <= 30) {
+                    continue;
+                }
+                String cur = p.get(x, 7, z);
+                if (cur == null || cur.equals(Plan.AIR)) {
+                    p.set(x, 7, z, b(x % 3 == 0 ? "spruce_planks" : "oak_planks"));
+                }
+            }
+            for (int z = Z1 + 1; z <= 15; z++) {
+                if (x <= 9) {
+                    String cur = p.get(x, 7, z);
+                    if (cur == null || cur.equals(Plan.AIR)) {
+                        p.set(x, 7, z, BRICK);
+                    }
+                } else if (x >= 11) {
+                    String cur = p.get(x, 8, z);
+                    if (cur == null || cur.equals(Plan.AIR)) {
+                        p.set(x, 8, z, b("smooth_sandstone"));
+                    }
+                }
+            }
+        }
+
         // South & flank villa pitched roofs (x = 4..48, z = 17..41) around open courtyard (x = 19..33, z = 22..29)
         for (int x = X1; x <= X2; x++) {
             for (int z = 17; z <= Z2; z++) {
@@ -660,9 +686,16 @@ public final class EustoliosHouse implements Building {
                 int distEast = X2 - x;
                 int band = Math.min(distSouth, Math.min(distWest, distEast));
                 if (z < 21) {
-                    band = Math.min(distWest, distEast);
+                    band = Math.min(band, 3);
                 }
                 int roofY = 8 + Math.min(3, band / 3);
+                if (z < 21 && x >= 13 && x <= 39) {
+                    roofY = (z <= 18) ? 9 : 8;
+                }
+                for (int y = 8; y < roofY; y++) {
+                    boolean outerWall = (x == X1 || x == X2 || z == Z2);
+                    p.set(x, y, z, outerWall ? wallBlock(x, y, z) : BRICK);
+                }
                 p.set(x, roofY, z, slab(ROOF_SLAB));
                 if (band == 0) {
                     Face edgeFace = distSouth == 0 ? Face.NORTH : (distWest == 0 ? Face.EAST : Face.WEST);
@@ -676,15 +709,14 @@ public final class EustoliosHouse implements Building {
             for (int z = Z1; z <= 16; z++) {
                 int distEdge = Math.min(z - Z1, 16 - z);
                 int roofY = 9 + Math.min(3, distEdge / 2);
+                for (int y = 9; y < roofY; y++) {
+                    boolean perimeter = (x == X1 || x == X2 || z == Z1 || z == 16);
+                    p.set(x, y, z, perimeter ? wallBlock(x, y, z) : BRICK);
+                }
                 if (distEdge == 0) {
                     p.set(x, roofY, z, stairs(ROOF_STAIRS, z == Z1 ? Face.SOUTH : Face.NORTH, false));
                 } else {
                     p.set(x, roofY, z, slab(ROOF_SLAB));
-                }
-                for (int y = 9; y < roofY; y++) {
-                    if (x == X1 || x == X2 || z == Z1 || z == 16) {
-                        p.set(x, y, z, wallBlock(x, y, z));
-                    }
                 }
             }
         }

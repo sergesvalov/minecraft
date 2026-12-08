@@ -10,10 +10,13 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,13 +34,13 @@ class BuildingSnapshotTest {
                     "3927cc3a648949663995d1383299e23a4ef4ce853594e2cef6945d8dbc2c975b"),
             "bagrati", new ExpectedSnapshot(
                     173061, 53, 4, 1,
-                    "8ee22679b469108fa1086efcd609405f97c8c3c2c76d9af75f17cc50c07a1b94"),
+                    "9cfe89fc1700b3cb085ac6152c738ce78c9b542514e5936c6f93c62bc4bd44dd"),
             "paphos", new ExpectedSnapshot(
-                    96800, 77, 2, 1,
-                    "54645d9f9298ed4e6c1ac478842acbf7d518ec21d2dd19d51022f80c2a56c39b"),
+                    96320, 77, 2, 1,
+                    "5a86be22b1c43e04b5979e4d2241879c5d88f30c02a7039328b455e88f43fd4d"),
             "kourion", new ExpectedSnapshot(
                     88987, 26, 2, 1,
-                    "4e8ee7f9556cfb64d4acbf8eed151db6cfdd69faa0a3eecd6b4b558ee8b796a7"),
+                    "b1b911d61a703ab9def3f5e0833c828f781b97a0a844383b0c0f6697b1e68b69"),
             "apollo", new ExpectedSnapshot(
                     24025, 31, 2, 1,
                     "9878543da38845b86f05b200cfc906a170874dd61cb5e6b590920978a35edb6f"),
@@ -46,10 +49,10 @@ class BuildingSnapshotTest {
                     "99c72e8d12186c71626f0b3809ba1b386597af126682b9244dcc929c2f90825b"),
             "eustolios", new ExpectedSnapshot(
                     51544, 102, 4, 1,
-                    "46f1cac28a4c6edb4ea2ece2079ce43d8fc14b4e197d51120d48bb069d7096d3"),
+                    "d544ee3ad28e5367c830b3069ae6dd74ba0614584a9cb98385bfad527bd8af05"),
             "gladiators", new ExpectedSnapshot(
-                    36929, 80, 4, 1,
-                    "4327bae95c36a660f3db91cd2019806566b0dd66b5cfa60f7d7aa0cf2cde915b")
+                    36929, 89, 4, 1,
+                    "cbf9b22c0ac0a4fb42a6b1486ac18ca8ea469f5d186286ee2722eac97a5bba67")
     );
 
     @Test
@@ -632,12 +635,188 @@ class BuildingSnapshotTest {
         // Impluvium, East Portico gladiator combat mosaic panels + inscriptions, eastern bath pools & hypocaust
         assertEquals("minecraft:water", plan.get(21, 1, 31));
         assertEquals("minecraft:yellow_terracotta", plan.get(27, 1, 18));
-        assertEquals("minecraft:gold_block", plan.get(27, 1, 23));
+        assertEquals("minecraft:gold_block", plan.get(27, 1, 24));
         assertTrue(plan.signs.stream().anyMatch(s -> s.lines().get(0).contains("ΜΑΡΓΑΡΙΤΗΣ")));
         assertEquals("minecraft:water", plan.get(37, 2, 19));
         assertEquals("minecraft:water", plan.get(35, 2, 7));
         assertEquals("minecraft:glass", plan.get(34, 2, 11));
         assertEquals("minecraft:magma_block", plan.get(34, 0, 11));
+    }
+
+    @Test
+    void allLanternsSignsAndFloorDecorHaveValidSupport() {
+        BuildingCatalog catalog = new BuildingCatalog();
+        for (Building b : catalog.all()) {
+            Plan plan = new Plan(b.bounds());
+            b.draw(plan, FLAT_TERRAIN);
+
+            for (int x = plan.minX; x <= plan.maxX; x++) {
+                for (int z = plan.minZ; z <= plan.maxZ; z++) {
+                    for (int y = plan.minY; y <= plan.maxY; y++) {
+                        String s = plan.get(x, y, z);
+                        if (s == null || s.equals(Plan.AIR)) {
+                            continue;
+                        }
+                        if (s.contains("lantern[") && s.contains("hanging=true")) {
+                            String above = y + 1 <= plan.maxY ? plan.get(x, y + 1, z) : null;
+                            assertFalse(isAirOrWater(above)
+                                            || above.contains("slab[type=bottom]")
+                                            || (above.contains("_stairs[") && above.contains("half=bottom")),
+                                    b.id() + " floating hanging lantern at " + x + "," + y + "," + z + " (above=" + above + ")");
+                        }
+                        if ((s.contains("lantern[") && s.contains("hanging=false"))
+                                || s.contains("candle") || s.contains("flower_pot") || s.contains("lectern")
+                                || s.contains("_carpet") || s.contains("campfire")
+                                || (s.contains("torch") && !s.contains("wall_torch"))) {
+                            String below = y - 1 >= plan.minY ? plan.get(x, y - 1, z) : null;
+                            assertFalse(isAirOrWater(below)
+                                            || below.contains("slab[type=bottom]")
+                                            || below.contains("_carpet"),
+                                    b.id() + " floating floor decor " + s + " at " + x + "," + y + "," + z + " (below=" + below + ")");
+                        }
+                        if (s.contains("wall_sign") || s.contains("wall_torch")) {
+                            Face f = parseDoorFacing(s, b.id(), x, y, z);
+                            int bx = x - f.dx;
+                            int bz = z - f.dz;
+                            String back = (bx >= plan.minX && bx <= plan.maxX && bz >= plan.minZ && bz <= plan.maxZ)
+                                    ? plan.get(bx, y, bz) : null;
+                            assertFalse(isNonSolidWallBacking(back),
+                                    b.id() + " unsupported wall attachment " + s + " at " + x + "," + y + "," + z + " (back=" + back + ")");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void everyDoorAndLecternIsReachableFromOutside() {
+        BuildingCatalog catalog = new BuildingCatalog();
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (Building b : catalog.all()) {
+            Plan plan = new Plan(b.bounds());
+            b.draw(plan, FLAT_TERRAIN);
+
+            Queue<int[]> queue = new ArrayDeque<>();
+            Set<Long> visited = new HashSet<>();
+            for (int x = plan.minX; x <= plan.maxX; x++) {
+                for (int y = -1; y <= 10; y++) {
+                    if (canStand(plan, x, y, plan.maxZ)) {
+                        long k = packCoord(x, y, plan.maxZ);
+                        if (visited.add(k)) {
+                            queue.add(new int[]{x, y, plan.maxZ});
+                        }
+                    }
+                }
+            }
+
+            while (!queue.isEmpty()) {
+                int[] cur = queue.poll();
+                int x = cur[0], y = cur[1], z = cur[2];
+                for (int[] d : dirs) {
+                    int nx = x + d[0];
+                    int nz = z + d[1];
+                    for (int dy : new int[]{0, 1, -1}) {
+                        int ny = y + dy;
+                        if (!canStand(plan, nx, ny, nz)) {
+                            continue;
+                        }
+                        if (dy == 1 && !isWalkPassable(worldAt(plan, x, y + 3, z))) {
+                            continue;
+                        }
+                        if (dy == -1 && !isWalkPassable(worldAt(plan, nx, y + 2, nz))) {
+                            continue;
+                        }
+                        long nk = packCoord(nx, ny, nz);
+                        if (visited.add(nk)) {
+                            queue.add(new int[]{nx, ny, nz});
+                        }
+                    }
+                }
+            }
+
+            for (int x = plan.minX; x <= plan.maxX; x++) {
+                for (int z = plan.minZ; z <= plan.maxZ; z++) {
+                    for (int y = plan.minY; y <= plan.maxY; y++) {
+                        String s = plan.get(x, y, z);
+                        if (s == null || !s.contains("_door[") || !s.contains("half=lower")) {
+                            continue;
+                        }
+                        Face f = parseDoorFacing(s, b.id(), x, y, z);
+                        assertTrue(visited.contains(packCoord(x + f.dx, y - 1, z + f.dz)),
+                                b.id() + " door inside unreachable at " + x + "," + y + "," + z);
+                        assertTrue(visited.contains(packCoord(x - f.dx, y - 1, z - f.dz)),
+                                b.id() + " door outside unreachable at " + x + "," + y + "," + z);
+                    }
+                }
+            }
+
+            for (int[] lec : plan.lecterns) {
+                boolean reachable = false;
+                for (int[] d : dirs) {
+                    for (int dy = -1; dy <= 0; dy++) {
+                        if (visited.contains(packCoord(lec[0] + d[0], lec[1] - 1 + dy, lec[2] + d[1]))) {
+                            reachable = true;
+                        }
+                    }
+                }
+                assertTrue(reachable, b.id() + " lectern unreachable at " + lec[0] + "," + lec[1] + "," + lec[2]);
+            }
+        }
+    }
+
+    private static boolean isAirOrWater(String s) {
+        return s == null || s.equals(Plan.AIR) || s.startsWith("minecraft:water");
+    }
+
+    private static boolean isNonSolidWallBacking(String s) {
+        if (isAirOrWater(s)) {
+            return true;
+        }
+        return s.contains("iron_bars") || s.contains("glass_pane") || s.contains("fence")
+                || s.contains("_door") || s.contains("slab[type=bottom]");
+    }
+
+    private static String worldAt(Plan plan, int x, int y, int z) {
+        String s = plan.get(x, y, z);
+        if (s != null) {
+            return s;
+        }
+        return y <= -1 ? "minecraft:grass_block" : Plan.AIR;
+    }
+
+    private static boolean isWalkPassable(String s) {
+        if (s == null || s.equals(Plan.AIR)) {
+            return true;
+        }
+        return s.contains("_door[") || s.contains("_carpet") || s.contains("wall_sign")
+                || s.contains("wall_torch") || s.contains("banner");
+    }
+
+    private static boolean isWalkFloor(String s) {
+        if (s == null || s.equals(Plan.AIR)) {
+            return false;
+        }
+        if (s.startsWith("minecraft:water") || s.startsWith("minecraft:lava") || s.startsWith("minecraft:fire")) {
+            return false;
+        }
+        if (s.contains("fence") || s.contains("_wall") || s.contains("iron_bars") || s.contains("glass_pane")) {
+            return false;
+        }
+        return !isWalkPassable(s);
+    }
+
+    private static boolean canStand(Plan plan, int x, int y, int z) {
+        if (x < plan.minX || x > plan.maxX || z < plan.minZ || z > plan.maxZ || y < plan.minY || y + 2 > plan.maxY) {
+            return false;
+        }
+        return isWalkFloor(worldAt(plan, x, y, z))
+                && isWalkPassable(worldAt(plan, x, y + 1, z))
+                && isWalkPassable(worldAt(plan, x, y + 2, z));
+    }
+
+    private static long packCoord(int x, int y, int z) {
+        return (((long) (x + 1000)) << 40) | (((long) (y + 1000)) << 20) | (long) (z + 1000);
     }
 
     @Test
