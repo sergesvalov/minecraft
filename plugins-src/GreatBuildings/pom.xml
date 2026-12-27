@@ -6,7 +6,7 @@
 
     <groupId>com.server</groupId>
     <artifactId>GreatBuildings</artifactId>
-    <version>1.17</version>
+    <version>1.18</version>
     <packaging>jar</packaging>
 
     <name>GreatBuildings</name>

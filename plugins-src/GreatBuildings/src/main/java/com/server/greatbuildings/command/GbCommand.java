@@ -3,6 +3,7 @@ package com.server.greatbuildings.command;
 import com.server.greatbuildings.buildings.BuildingCatalog;
 import com.server.greatbuildings.engine.BuildManager;
 import com.server.greatbuildings.engine.Placement;
+import com.server.greatbuildings.faith.FaithManager;
 import com.server.greatbuildings.model.Building;
 import com.server.greatbuildings.model.Country;
 import com.server.greatbuildings.storage.BuildingRegistry;
@@ -10,8 +11,12 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
+import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
@@ -30,11 +35,14 @@ public final class GbCommand implements TabExecutor {
     private final BuildingCatalog catalog;
     private final BuildingRegistry registry;
     private final BuildManager buildManager;
+    private final FaithManager faithManager;
 
-    public GbCommand(BuildingCatalog catalog, BuildingRegistry registry, BuildManager buildManager) {
+    public GbCommand(BuildingCatalog catalog, BuildingRegistry registry, BuildManager buildManager,
+                     FaithManager faithManager) {
         this.catalog = catalog;
         this.registry = registry;
         this.buildManager = buildManager;
+        this.faithManager = faithManager;
     }
 
     @Override
@@ -80,11 +88,44 @@ public final class GbCommand implements TabExecutor {
                 }
                 buildManager.teleport(player, args[1]);
             }
+            case "preacher" -> preacher(sender, label, args);
             default -> sender.sendMessage(Component.text(
-                    "Команды: /" + label + " list [страна] | build <здание> | confirm | undo | tp <здание>",
+                    "Команды: /" + label + " list [страна] | build <здание> | confirm | undo | tp <здание> | preacher",
                     NamedTextColor.YELLOW));
         }
         return true;
+    }
+
+    /** Calls a preacher next to the player, or (also from the console) to x z in the main world. */
+    private void preacher(CommandSender sender, String label, String[] args) {
+        // The console may call him too; command blocks may not.
+        boolean console = sender instanceof ConsoleCommandSender || sender instanceof RemoteConsoleCommandSender;
+        if (!console && !sender.hasPermission(BUILD_PERMISSION)) {
+            sender.sendMessage(Component.text("Эта команда доступна только суперадмину.", NamedTextColor.RED));
+            return;
+        }
+        World world;
+        double x, z;
+        try {
+            if (args.length >= 3) {
+                world = sender instanceof Player p ? p.getWorld() : Bukkit.getWorlds().getFirst();
+                x = Double.parseDouble(args[1]);
+                z = Double.parseDouble(args[2]);
+            } else if (sender instanceof Player p) {
+                world = p.getWorld();
+                var look = p.getLocation().getDirection().setY(0);
+                x = p.getX() + (look.lengthSquared() > 0.01 ? look.normalize().getX() * 3 : 3);
+                z = p.getZ() + (look.lengthSquared() > 0.01 ? look.getZ() * 3 : 0);
+            } else {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException e) {
+            sender.sendMessage(Component.text("Использование: /" + label + " preacher [x z]", NamedTextColor.YELLOW));
+            return;
+        }
+        boolean came = faithManager.summonPreacher(world, x, z);
+        sender.sendMessage(came ? Component.text("Проповедник пришёл.", NamedTextColor.GREEN)
+                : Component.text("Проповеднику негде встать, или в этом мире нет храма.", NamedTextColor.RED));
     }
 
     private Player requireBuilder(CommandSender sender) {
@@ -204,7 +245,7 @@ public final class GbCommand implements TabExecutor {
         if (args.length == 1) {
             List<String> options = new ArrayList<>(List.of("list"));
             if (builder) {
-                options.addAll(List.of("build", "confirm", "undo", "tp"));
+                options.addAll(List.of("build", "confirm", "undo", "tp", "preacher"));
             }
             return filterPrefix(options, args[0]);
         }

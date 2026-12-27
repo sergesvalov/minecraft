@@ -4,6 +4,7 @@ import com.server.greatbuildings.buildings.BuildingCatalog;
 import com.server.greatbuildings.command.GbCommand;
 import com.server.greatbuildings.engine.BuildManager;
 import com.server.greatbuildings.engine.SeatManager;
+import com.server.greatbuildings.faith.FaithManager;
 import com.server.greatbuildings.storage.BuildingRegistry;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -15,6 +16,7 @@ public final class GreatBuildingsPlugin extends JavaPlugin {
 
     private BuildManager buildManager;
     private SeatManager seatManager;
+    private FaithManager faithManager;
 
     @Override
     public void onEnable() {
@@ -25,10 +27,13 @@ public final class GreatBuildingsPlugin extends JavaPlugin {
         seatManager = new SeatManager(this);
         getServer().getPluginManager().registerEvents(seatManager, this);
         buildManager = new BuildManager(this, catalog, registry, seatManager);
+        faithManager = new FaithManager(this, registry);
+        getServer().getPluginManager().registerEvents(faithManager, this);
+        faithManager.start();
 
         var command = getCommand("greatbuildings");
         if (command != null) {
-            GbCommand handler = new GbCommand(catalog, registry, buildManager);
+            GbCommand handler = new GbCommand(catalog, registry, buildManager, faithManager);
             command.setExecutor(handler);
             command.setTabCompleter(handler);
         }
@@ -36,6 +41,9 @@ public final class GreatBuildingsPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (faithManager != null) {
+            faithManager.stop();
+        }
         if (seatManager != null) {
             seatManager.removeSeats();
         }
