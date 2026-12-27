@@ -20,4 +20,7 @@ containers:
   - "mc-paper-geyser"
   - "mc-filebrowser"
 
+# The server needs 3-5 minutes to start on the Pi. The check ends as soon as it is healthy.
+healthcheck_wait_seconds: 480
+
 migrations: false

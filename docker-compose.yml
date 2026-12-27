@@ -10,6 +10,13 @@ services:
     oom_score_adj: -500
     # Docker kills the container 10 s after "stop" by default; saving the world to the SD card can take longer.
     stop_grace_period: 3m
+    # The image gives the server 2 minutes to start, the Pi needs 3-5: without this it is marked
+    # unhealthy while still loading. It becomes healthy at the first successful check.
+    healthcheck:
+      test: ["CMD-SHELL", "mc-health"]
+      interval: 30s
+      retries: 2
+      start_period: 8m
     ports:
       - "25566:25565"          # Java Edition TCP
       - "19132:19132/udp"      # Bedrock Edition UDP (RakNet)
