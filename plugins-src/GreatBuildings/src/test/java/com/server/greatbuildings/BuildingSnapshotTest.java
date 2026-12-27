@@ -55,15 +55,18 @@ class BuildingSnapshotTest {
                     "556eb6b63a855e62e5e827ad20f53a3ee1dcdb3f1f8a227e3c89639c2a829284"),
             "shop", new ExpectedSnapshot(
                     5586, 53, 2, 1, 2,
-                    "3103f9bf5820aa1cc886266a06619c0949fb192013c37ebfdca5353e03c4c41f")
+                    "3103f9bf5820aa1cc886266a06619c0949fb192013c37ebfdca5353e03c4c41f"),
+            "tombs", new ExpectedSnapshot(
+                    30546, 34, 5, 1, 8,
+                    "f076b58619bbd9d8ab29a3812198d665be90063976e9bf82fbf6a553a65181a3")
     );
 
     @Test
     void catalogAndMetadataAreValid() {
         BuildingCatalog catalog = new BuildingCatalog();
-        assertEquals(9, catalog.all().size());
+        assertEquals(10, catalog.all().size());
         assertEquals(2, catalog.byCountry(Country.GEORGIA).size());
-        assertEquals(5, catalog.byCountry(Country.CYPRUS).size());
+        assertEquals(6, catalog.byCountry(Country.CYPRUS).size());
         assertEquals(2, catalog.byCountry(Country.ISRAEL).size());
         assertNotNull(catalog.byId("BAGRATI"));
         assertNotNull(catalog.byId("KOURION"));
@@ -700,44 +703,7 @@ class BuildingSnapshotTest {
             Plan plan = new Plan(b.bounds());
             b.draw(plan, FLAT_TERRAIN);
 
-            Queue<int[]> queue = new ArrayDeque<>();
-            Set<Long> visited = new HashSet<>();
-            for (int x = plan.minX; x <= plan.maxX; x++) {
-                for (int y = -1; y <= 10; y++) {
-                    if (canStand(plan, x, y, plan.maxZ)) {
-                        long k = packCoord(x, y, plan.maxZ);
-                        if (visited.add(k)) {
-                            queue.add(new int[]{x, y, plan.maxZ});
-                        }
-                    }
-                }
-            }
-
-            while (!queue.isEmpty()) {
-                int[] cur = queue.poll();
-                int x = cur[0], y = cur[1], z = cur[2];
-                for (int[] d : dirs) {
-                    int nx = x + d[0];
-                    int nz = z + d[1];
-                    for (int dy : new int[]{0, 1, -1}) {
-                        int ny = y + dy;
-                        if (!canStand(plan, nx, ny, nz)) {
-                            continue;
-                        }
-                        if (dy == 1 && !isWalkPassable(worldAt(plan, x, y + 3, z))) {
-                            continue;
-                        }
-                        if (dy == -1 && !isWalkPassable(worldAt(plan, nx, y + 2, nz))) {
-                            continue;
-                        }
-                        long nk = packCoord(nx, ny, nz);
-                        if (visited.add(nk)) {
-                            queue.add(new int[]{nx, ny, nz});
-                        }
-                    }
-                }
-            }
-
+            Set<Long> visited = reachableFromOutside(plan);
             for (int x = plan.minX; x <= plan.maxX; x++) {
                 for (int z = plan.minZ; z <= plan.maxZ; z++) {
                     for (int y = plan.minY; y <= plan.maxY; y++) {
@@ -766,6 +732,71 @@ class BuildingSnapshotTest {
                 assertTrue(reachable, b.id() + " lectern unreachable at " + lec[0] + "," + lec[1] + "," + lec[2]);
             }
         }
+    }
+
+    @Test
+    void tombsHaveTwelveColumnsAndEveryRoomCanBeEntered() {
+        Building tombs = new BuildingCatalog().byId("tombs");
+        Plan plan = new Plan(tombs.bounds());
+        tombs.draw(plan, FLAT_TERRAIN);
+        int columns = 0;
+        for (int x = 14; x <= 23; x++) {
+            for (int z = 12; z <= 21; z++) {
+                if (!Plan.AIR.equals(plan.get(x, -4, z))) {
+                    columns++;
+                }
+            }
+        }
+        assertEquals(12, columns);
+        Set<Long> visited = reachableFromOutside(plan);
+        assertTrue(visited.contains(packCoord(18, -6, 16)), "court");
+        assertTrue(visited.contains(packCoord(31, -6, 16)), "burial chamber");
+        assertTrue(visited.contains(packCoord(7, -6, 17)), "ceremonial hall");
+        assertTrue(visited.contains(packCoord(12, -6, 29)), "robbed tomb");
+        assertTrue(visited.contains(packCoord(7, -2, 0)), "tomb 1");
+    }
+
+    /** Every place a walking player can get to from the south edge of the plan. */
+    private static Set<Long> reachableFromOutside(Plan plan) {
+        int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        Queue<int[]> queue = new ArrayDeque<>();
+        Set<Long> visited = new HashSet<>();
+        for (int x = plan.minX; x <= plan.maxX; x++) {
+            for (int y = -1; y <= 10; y++) {
+                if (canStand(plan, x, y, plan.maxZ)) {
+                    long k = packCoord(x, y, plan.maxZ);
+                    if (visited.add(k)) {
+                        queue.add(new int[]{x, y, plan.maxZ});
+                    }
+                }
+            }
+        }
+
+        while (!queue.isEmpty()) {
+            int[] cur = queue.poll();
+            int x = cur[0], y = cur[1], z = cur[2];
+            for (int[] d : dirs) {
+                int nx = x + d[0];
+                int nz = z + d[1];
+                for (int dy : new int[]{0, 1, -1}) {
+                    int ny = y + dy;
+                    if (!canStand(plan, nx, ny, nz)) {
+                        continue;
+                    }
+                    if (dy == 1 && !isWalkPassable(worldAt(plan, x, y + 3, z))) {
+                        continue;
+                    }
+                    if (dy == -1 && !isWalkPassable(worldAt(plan, nx, y + 2, nz))) {
+                        continue;
+                    }
+                    long nk = packCoord(nx, ny, nz);
+                    if (visited.add(nk)) {
+                        queue.add(new int[]{nx, ny, nz});
+                    }
+                }
+            }
+        }
+        return visited;
     }
 
     private static boolean isAirOrWater(String s) {

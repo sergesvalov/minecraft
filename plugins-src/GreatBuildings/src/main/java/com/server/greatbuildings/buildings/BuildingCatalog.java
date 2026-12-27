@@ -5,6 +5,7 @@ import com.server.greatbuildings.cyprus.EustoliosHouse;
 import com.server.greatbuildings.cyprus.GladiatorsHouse;
 import com.server.greatbuildings.cyprus.Kourion;
 import com.server.greatbuildings.cyprus.Paphos;
+import com.server.greatbuildings.cyprus.TombsOfTheKings;
 import com.server.greatbuildings.georgia.Bagrati;
 import com.server.greatbuildings.georgia.Svetitskhoveli;
 import com.server.greatbuildings.israel.JerusalemTemple;
@@ -33,6 +34,7 @@ public final class BuildingCatalog {
         register(new ApolloKourion());
         register(new EustoliosHouse());
         register(new GladiatorsHouse());
+        register(new TombsOfTheKings());
         register(new JerusalemTemple());
         register(new JudeanShop());
     }
