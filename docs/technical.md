@@ -12,13 +12,13 @@
 
 | Сервис | Контейнер / образ | Назначение и ключевые параметры |
 |---|---|---|
-| `mc` | `mc-paper-geyser` (`itzg/minecraft-server:latest`) | Paper **26.3**, `ONLINE_MODE=false`, `GAMEMODE=creative`, `DIFFICULTY=easy`, `MEMORY=1536M`, `USE_AIKAR_FLAGS=true`, `VIEW_DISTANCE=8`, `SIMULATION_DISTANCE=6`, `oom_score_adj: -500` |
+| `mc` | `mc-paper-geyser` (`itzg/minecraft-server:latest`) | Paper **26.4.1** (`PAPER_BUILD=91`, бета), `ONLINE_MODE=false`, `GAMEMODE=creative`, `DIFFICULTY=easy`, `MEMORY=1536M`, `USE_AIKAR_FLAGS=true`, `VIEW_DISTANCE=8`, `SIMULATION_DISTANCE=6`, `oom_score_adj: -500` |
 | `filebrowser` | `mc-filebrowser` (`filebrowser/filebrowser:latest`) | Веб-доступ к `/opt/minecraft/data` на порту `25580` (user `1000:1000`) |
 | `mc-backup` | `mc-backup` (`itzg/mc-backup`) | Ежедневный инкрементальный бэкап в **Restic** (`/backups`) в `02:00`, удержание `--keep-last 7 --keep-daily 7` |
 | `warden-monitor` | `warden-monitor` (сборка из `./warden-monitor`) | Экспортёр Prometheus (`8000`) и веб-дашборд / webhook / Telegram API (`8002 -> 8001`); код смонтирован read-only в `/app/src:ro`, логи — в `/app/logs` |
 
 - Ограничение `MEMORY: "1536M"` и `oom_score_adj: -500` защищают игровой сервер от OOM-killer на 4 ГБ Raspberry Pi 4 во время параллельных сборок Jenkins.
-- Игровые плагины из `MODRINTH_PROJECTS`: `authmereloaded,squaremap,luckperms,gsit,axgraves,chunky`; из `PLUGINS`: Geyser, Floodgate, `EssentialsX-2.22.0.jar`. Строка `FastAsyncWorldEdit` в [docker-compose.yml](../docker-compose.yml) временно закомментирована до совместимости с 26.3.
+- Игровые плагины из `MODRINTH_PROJECTS`: `authmereloaded,gsit,axgraves,chunky`; из `PLUGINS`: Geyser, Floodgate, `EssentialsX-2.22.1.jar`, LuckPerms (на Modrinth нет пометки 26.4.1). Строка `FastAsyncWorldEdit` в [docker-compose.yml](../docker-compose.yml) временно закомментирована до совместимости с 26.4.1; `squaremap` временно убран по той же причине.
 - На каждом старте через `RCON_CMDS_STARTUP` суперадмину `papa` выдаются `op papa` и права LuckPerms: `halloumi.tavern`, `halloumi.inn`, `greatbuildings.build`.
 
 ---

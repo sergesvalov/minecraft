@@ -8,6 +8,8 @@ services:
     # the game: an OOM kill of the server is a crash without saving the world.
     # 2026-11-05 the server got OOM-killed 3 times in a row and the host hung.
     oom_score_adj: -500
+    # Docker kills the container 10 s after "stop" by default; saving the world to the SD card can take longer.
+    stop_grace_period: 3m
     ports:
       - "25566:25565"          # Java Edition TCP
       - "19132:19132/udp"      # Bedrock Edition UDP (RakNet)
@@ -27,7 +29,10 @@ services:
       SIMULATION_DISTANCE: "6"
       EULA: "true"
       TYPE: "PAPER"
-      VERSION: "26.3"
+      VERSION: "26.4.1"
+      # 26.4.1 has only beta builds so far (2026-12-27). Pinned to the build tested on a copy of the
+      # world, so a restart does not pull an untested beta. Remove once Paper marks 26.4.1 stable.
+      PAPER_BUILD: "91"
       ONLINE_MODE: "false"
       GAMEMODE: "creative"
       DIFFICULTY: "easy"
@@ -53,13 +58,18 @@ services:
       RESOURCE_PACK_PROMPT: '{"text":"Иконки блюд таверны «Халуми». Можно отказаться: еда будет обычной."}'
       ENABLE_RCON: "true"
       RCON_PASSWORD: "admin"
-      # fastasyncworldedit is temporarily disabled due to download issues and missing 26.3 Modrinth files
+      # fastasyncworldedit is temporarily disabled due to download issues and missing 26.4.1 Modrinth files
+      # squaremap is temporarily disabled: no release for 26.4.1 yet (jpenilla/squaremap#643). Its data stays
+      # in data/plugins/squaremap; add "squaremap" back to the list when the release is out.
       # chunky: world pre-generation (chunk generation is the heaviest load on the Pi)
-      MODRINTH_PROJECTS: "authmereloaded,squaremap,luckperms,gsit,axgraves,chunky"
+      # luckperms comes from PLUGINS below: its Bukkit release is not tagged 26.4.1 on Modrinth, and a project
+      # without a matching version stops the container from starting.
+      MODRINTH_PROJECTS: "authmereloaded,gsit,axgraves,chunky"
       PLUGINS: |
         https://download.geysermc.org/v2/projects/geyser/versions/latest/builds/latest/downloads/spigot
         https://download.geysermc.org/v2/projects/floodgate/versions/latest/builds/latest/downloads/spigot
-        https://github.com/EssentialsX/Essentials/releases/download/2.22.0/EssentialsX-2.22.0.jar
+        https://github.com/EssentialsX/Essentials/releases/download/2.22.1/EssentialsX-2.22.1.jar
+        https://cdn.modrinth.com/data/Vebnzrzj/versions/kDV5uNjT/LuckPerms-Bukkit-5.5.95.jar
         # https://github.com/IntellectualSites/FastAsyncWorldEdit/releases/latest/download/FastAsyncWorldEdit-Bukkit.jar
     volumes:
       - ./data:/data           # Data will be stored in /opt/minecraft/data on host

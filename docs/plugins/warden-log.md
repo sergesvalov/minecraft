@@ -1,8 +1,8 @@
-# 🛡️ WardenLog (`v2.1`) — Логирование событий безопасности и анти-лага
+# 🛡️ WardenLog (`v2.2`) — Логирование событий безопасности и анти-лага
 
 [← К общему описанию](../../README.md) · [Система мониторинга Warden →](../monitoring.md)
 
-Лёгкий плагин для **Paper 26.3**, записывающий критические игровые события в файл `plugins/WardenLog/events.jsonl` в формате JSON Lines для потребления сервисом `warden-monitor`. Опционально интегрируется с **AuthMeReloaded** (`softdepend: [AuthMe]`).
+Лёгкий плагин для **Paper 26.4.1**, записывающий критические игровые события в файл `plugins/WardenLog/events.jsonl` в формате JSON Lines для потребления сервисом `warden-monitor`. Опционально интегрируется с **AuthMeReloaded** (`softdepend: [AuthMe]`).
 
 ---
 
