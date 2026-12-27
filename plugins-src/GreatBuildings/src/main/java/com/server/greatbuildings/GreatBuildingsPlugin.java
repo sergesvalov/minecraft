@@ -27,7 +27,7 @@ public final class GreatBuildingsPlugin extends JavaPlugin {
         seatManager = new SeatManager(this);
         getServer().getPluginManager().registerEvents(seatManager, this);
         buildManager = new BuildManager(this, catalog, registry, seatManager);
-        faithManager = new FaithManager(this, registry);
+        faithManager = new FaithManager(this, registry, catalog);
         getServer().getPluginManager().registerEvents(faithManager, this);
         faithManager.start();
 

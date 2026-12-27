@@ -22,6 +22,7 @@ final class Preacher {
     private static final int STUCK_TICKS = 6, GIVE_UP = 8;
 
     private final FaithManager faith;
+    private final Cult cult;
     private final WanderingTrader body;
     private int lifeLeft;
     private int nextMove = 4, nextWords = 10;
@@ -29,11 +30,16 @@ final class Preacher {
     private Location lastPosition;
     private int still, detours;
 
-    Preacher(FaithManager faith, WanderingTrader body) {
+    Preacher(FaithManager faith, Cult cult, WanderingTrader body) {
         this.faith = faith;
+        this.cult = cult;
         this.body = body;
         this.lifeLeft = Math.max(1, faith.plugin().getConfig().getInt("faith.preachers.stay-minutes", 15)) * 120;
         this.lastPosition = body.getLocation();
+    }
+
+    Cult cult() {
+        return cult;
     }
 
     WanderingTrader body() {
@@ -45,7 +51,7 @@ final class Preacher {
         if (!body.isValid()) {
             return false;
         }
-        Location temple = faith.nearestTemple(body.getLocation());
+        Location temple = faith.nearestTemple(cult, body.getLocation());
         if (temple == null || --lifeLeft <= 0) {
             body.remove();
             return false;
@@ -56,7 +62,7 @@ final class Preacher {
         }
         if (--nextWords <= 0) {
             nextWords = ThreadLocalRandom.current().nextInt(80, 160);
-            faith.speak(body, "faith.preachers.lines", 12);
+            faith.speak(body, cult.path("preachers.lines"), 12);
         }
         boolean pilgrimage = lifeLeft < faith.plugin().getConfig().getInt("faith.preachers.pilgrimage-minutes", 7) * 120;
         if (pilgrimage && FaithManager.horizontalDistance(body.getLocation(), temple) > Guidance.ARRIVED) {
@@ -74,11 +80,11 @@ final class Preacher {
     }
 
     void guide(Player player) {
-        Location temple = faith.nearestTemple(body.getLocation());
+        Location temple = faith.nearestTemple(cult, body.getLocation());
         if (temple == null) {
             return;
         }
-        faith.tell(player, body, Guidance.directions(temple.getX() - player.getX(), temple.getZ() - player.getZ()));
+        faith.tell(player, body, Guidance.directions(faith.line(cult.path("preachers.place")), temple.getX() - player.getX(), temple.getZ() - player.getZ()));
         if (FaithManager.horizontalDistance(body.getLocation(), temple) <= Guidance.ARRIVED
                 || player.getUniqueId().equals(follower)) {
             return;
@@ -102,7 +108,7 @@ final class Preacher {
             return;
         }
         if (FaithManager.horizontalDistance(body.getLocation(), temple) <= Guidance.ARRIVED) {
-            faith.tell(player, body, "Вот он, Храм Первого Блока. Входи с миром.");
+            faith.tell(player, body, faith.line(cult.path("preachers.arrived")));
             follower = null;
             return;
         }
@@ -114,7 +120,7 @@ final class Preacher {
         }
         if (!walkTowards(temple, LEAD_SPEED)) {
             faith.tell(player, body, "Дальше мне не пройти. "
-                    + Guidance.directions(temple.getX() - player.getX(), temple.getZ() - player.getZ())
+                    + Guidance.directions(faith.line(cult.path("preachers.place")), temple.getX() - player.getX(), temple.getZ() - player.getZ())
                     + " Иди за огоньками.");
             follower = null;
         }

@@ -1,5 +1,6 @@
 package com.server.greatbuildings.engine;
 
+import com.server.greatbuildings.faith.Cult;
 import com.server.greatbuildings.model.Building;
 import com.server.greatbuildings.model.Plan;
 import net.kyori.adventure.text.Component;
@@ -15,6 +16,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.LecternInventory;
 import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.util.BoundingBox;
+
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Populates block entities (waxed sign texts and lectern history books) once all blocks are in the world.
@@ -32,12 +37,7 @@ public final class BlockDecorator {
             int wx = Placement.toWorldX(text.x(), text.z(), anchorLocalX, anchorLocalZ, anchorWorldX, rotation);
             int wz = Placement.toWorldZ(text.x(), text.z(), anchorLocalX, anchorLocalZ, anchorWorldZ, rotation);
             if (world.getBlockAt(wx, oy + text.y(), wz).getState() instanceof Sign sign) {
-                SignSide front = sign.getSide(Side.FRONT);
-                for (int i = 0; i < Math.min(4, text.lines().size()); i++) {
-                    front.line(i, Component.text(text.lines().get(i), NamedTextColor.DARK_BLUE));
-                }
-                sign.setWaxed(true);
-                sign.update(true, false);
+                write(sign, text.lines());
             }
         }
         ItemStack book = book(building.book());
@@ -61,6 +61,33 @@ public final class BlockDecorator {
                 seatManager.placeCushion(world, wx, oy + seat.y(), wz, mat != null ? mat : Material.RED_CARPET);
             }
         }
+    }
+
+    /** Gives restored signs and lecterns (those whose world position passes {@code restored}) their contents back. */
+    public static void restoreTexts(Plan plan, World world, Building building, Function<Cult.Spot, int[]> toWorld,
+                                    Predicate<int[]> restored) {
+        for (Plan.SignText text : plan.signs) {
+            int[] p = toWorld.apply(new Cult.Spot(text.x(), text.y(), text.z()));
+            if (restored.test(p) && world.getBlockAt(p[0], p[1], p[2]).getState() instanceof Sign sign) {
+                write(sign, text.lines());
+            }
+        }
+        for (int[] pos : plan.lecterns) {
+            int[] p = toWorld.apply(new Cult.Spot(pos[0], pos[1], pos[2]));
+            if (restored.test(p) && world.getBlockAt(p[0], p[1], p[2]).getState() instanceof Lectern lectern
+                    && lectern.getInventory() instanceof LecternInventory inventory) {
+                inventory.setBook(book(building.book()));
+            }
+        }
+    }
+
+    private static void write(Sign sign, List<String> lines) {
+        SignSide front = sign.getSide(Side.FRONT);
+        for (int i = 0; i < Math.min(4, lines.size()); i++) {
+            front.line(i, Component.text(lines.get(i), NamedTextColor.DARK_BLUE));
+        }
+        sign.setWaxed(true);
+        sign.update(true, false);
     }
 
     static ItemStack book(Building.Book content) {

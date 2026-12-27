@@ -3,6 +3,7 @@ package com.server.greatbuildings.command;
 import com.server.greatbuildings.buildings.BuildingCatalog;
 import com.server.greatbuildings.engine.BuildManager;
 import com.server.greatbuildings.engine.Placement;
+import com.server.greatbuildings.faith.Cult;
 import com.server.greatbuildings.faith.FaithManager;
 import com.server.greatbuildings.model.Building;
 import com.server.greatbuildings.model.Country;
@@ -89,8 +90,17 @@ public final class GbCommand implements TabExecutor {
                 buildManager.teleport(player, args[1]);
             }
             case "preacher" -> preacher(sender, label, args);
+            case "repair" -> {
+                if (sender instanceof ConsoleCommandSender || sender instanceof RemoteConsoleCommandSender
+                        || sender.hasPermission(BUILD_PERMISSION)) {
+                    faithManager.repairAll();
+                    sender.sendMessage(Component.text("Святыни чинятся.", NamedTextColor.GREEN));
+                } else {
+                    sender.sendMessage(Component.text("Эта команда доступна только суперадмину.", NamedTextColor.RED));
+                }
+            }
             default -> sender.sendMessage(Component.text(
-                    "Команды: /" + label + " list [страна] | build <здание> | confirm | undo | tp <здание> | preacher",
+                    "Команды: /" + label + " list [страна] | build <здание> | confirm | undo | tp <здание> | preacher | repair",
                     NamedTextColor.YELLOW));
         }
         return true;
@@ -104,13 +114,18 @@ public final class GbCommand implements TabExecutor {
             sender.sendMessage(Component.text("Эта команда доступна только суперадмину.", NamedTextColor.RED));
             return;
         }
+        Cult cult = args.length > 1 ? Cult.byId(args[1]) : null;
+        int at = cult == null ? 1 : 2; // where x z start
+        if (cult == null) {
+            cult = Cult.TEMPLE;
+        }
         World world;
         double x, z;
         try {
-            if (args.length >= 3) {
+            if (args.length >= at + 2) {
                 world = sender instanceof Player p ? p.getWorld() : Bukkit.getWorlds().getFirst();
-                x = Double.parseDouble(args[1]);
-                z = Double.parseDouble(args[2]);
+                x = Double.parseDouble(args[at]);
+                z = Double.parseDouble(args[at + 1]);
             } else if (sender instanceof Player p) {
                 world = p.getWorld();
                 var look = p.getLocation().getDirection().setY(0);
@@ -120,12 +135,12 @@ public final class GbCommand implements TabExecutor {
                 throw new NumberFormatException();
             }
         } catch (NumberFormatException e) {
-            sender.sendMessage(Component.text("Использование: /" + label + " preacher [x z]", NamedTextColor.YELLOW));
+            sender.sendMessage(Component.text("Использование: /" + label + " preacher [temple|apollo] [x z]", NamedTextColor.YELLOW));
             return;
         }
-        boolean came = faithManager.summonPreacher(world, x, z);
+        boolean came = faithManager.summonPreacher(cult, world, x, z);
         sender.sendMessage(came ? Component.text("Проповедник пришёл.", NamedTextColor.GREEN)
-                : Component.text("Проповеднику негде встать, или в этом мире нет храма.", NamedTextColor.RED));
+                : Component.text("Проповеднику негде встать, или в этом мире нет его святыни.", NamedTextColor.RED));
     }
 
     private Player requireBuilder(CommandSender sender) {
@@ -245,7 +260,7 @@ public final class GbCommand implements TabExecutor {
         if (args.length == 1) {
             List<String> options = new ArrayList<>(List.of("list"));
             if (builder) {
-                options.addAll(List.of("build", "confirm", "undo", "tp", "preacher"));
+                options.addAll(List.of("build", "confirm", "undo", "tp", "preacher", "repair"));
             }
             return filterPrefix(options, args[0]);
         }
@@ -258,6 +273,9 @@ public final class GbCommand implements TabExecutor {
                 List<String> options = new ArrayList<>(countryIds());
                 options.addAll(catalog.ids());
                 return filterPrefix(options, args[1]);
+            }
+            if (builder && sub.equals("preacher")) {
+                return filterPrefix(Cult.ALL.stream().map(Cult::id).toList(), args[1]);
             }
             if (builder && sub.equals("tp")) {
                 List<String> builtIds = registry.all().stream().map(BuildingRegistry.Entry::id).distinct().toList();

@@ -6,14 +6,17 @@ import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Villager;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.meta.BookMeta;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.random.RandomGenerator;
 
-/** What the merchants of the outer court sell. Prices are in emeralds. */
+/** What the merchants of the outer court sell (prices are in emeralds) and what treasure chests hold. */
 final class Goods {
 
     private static final int MAX_USES = 64;
@@ -27,7 +30,7 @@ final class Goods {
             v.setVillagerType(Villager.Type.DESERT);
             switch (stall) {
                 case 0 -> {
-                    faith.prepare(v, "faith.merchants.candles", "Торговец светом", NamedTextColor.GOLD);
+                    faith.prepare(v, "faith.temple.merchants.candles", NamedTextColor.GOLD);
                     v.setProfession(Villager.Profession.CARTOGRAPHER);
                     v.setRecipes(List.of(
                             sell(1, named(Material.WHITE_CANDLE, 4, "Свеча Первого Света")),
@@ -36,7 +39,7 @@ final class Goods {
                             sell(5, teaching(faith))));
                 }
                 case 1 -> {
-                    faith.prepare(v, "faith.merchants.bread", "Торговец хлебом", NamedTextColor.GOLD);
+                    faith.prepare(v, "faith.temple.merchants.bread", NamedTextColor.GOLD);
                     v.setProfession(Villager.Profession.FARMER);
                     v.setRecipes(List.of(
                             sell(1, named(Material.BREAD, 6, "Дорожная лепёшка")),
@@ -45,7 +48,7 @@ final class Goods {
                             sell(1, named(Material.WHEAT, 8, "Сноп первого урожая"))));
                 }
                 default -> {
-                    faith.prepare(v, "faith.merchants.cloth", "Торговец тканями", NamedTextColor.GOLD);
+                    faith.prepare(v, "faith.temple.merchants.cloth", NamedTextColor.GOLD);
                     v.setProfession(Villager.Profession.SHEPHERD);
                     v.setRecipes(List.of(
                             sell(1, named(Material.BLUE_WOOL, 4, "Синяя ткань неба")),
@@ -55,6 +58,32 @@ final class Goods {
                 }
             }
         });
+    }
+
+    /** Contents of a treasure chest: always some common things and one relic, rarely a second one. */
+    static List<ItemStack> treasure(Cult cult, RandomGenerator random) {
+        List<ItemStack> items = new ArrayList<>();
+        items.add(new ItemStack(Material.EMERALD, random.nextInt(3, 9)));
+        items.add(new ItemStack(Material.GOLD_INGOT, random.nextInt(2, 7)));
+        if (random.nextDouble() < 0.5) {
+            items.add(new ItemStack(Material.DIAMOND, random.nextInt(1, 4)));
+        }
+        List<ItemStack> relics = new ArrayList<>(cult == Cult.APOLLO
+                ? List.of(named(Material.BOW, 1, "Лук Квадриона"), named(Material.SPECTRAL_ARROW, 16, "Солнечные стрелы"),
+                        named(Material.GOLDEN_HELMET, 1, "Венок Квадриона"), named(Material.GOLDEN_APPLE, 2, "Яблоко древних богов"),
+                        named(Material.MUSIC_DISC_CAT, 1, "Песнь золотой лиры"))
+                : List.of(named(Material.GOLDEN_APPLE, 2, "Плод Первого Сада"), named(Material.CLOCK, 1, "Часы Дня Покоя"),
+                        named(Material.SPYGLASS, 1, "Око паломника"), named(Material.ENCHANTED_GOLDEN_APPLE, 1, "Дар Творца Кубов"),
+                        named(Material.BELL, 1, "Колокол Перехода")));
+        for (int n = random.nextDouble() < 0.2 ? 2 : 1; n > 0; n--) {
+            ItemStack relic = relics.remove(random.nextInt(relics.size()));
+            if (relic.getType() == Material.BOW) {
+                relic.addEnchantment(Enchantment.POWER, 3);
+                relic.addEnchantment(Enchantment.UNBREAKING, 2);
+            }
+            items.add(relic);
+        }
+        return items;
     }
 
     private static MerchantRecipe sell(int emeralds, ItemStack goods) {
@@ -76,7 +105,7 @@ final class Goods {
         book.editMeta(BookMeta.class, meta -> {
             meta.title(Component.text("Учение о Первом Блоке"));
             meta.author(Component.text("Хранители Света"));
-            for (String page : faith.plugin().getConfig().getStringList("faith.book")) {
+            for (String page : faith.plugin().getConfig().getStringList("faith.temple.book")) {
                 meta.addPages(Component.text(page));
             }
         });

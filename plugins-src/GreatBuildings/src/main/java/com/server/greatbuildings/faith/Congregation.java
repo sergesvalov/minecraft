@@ -1,19 +1,26 @@
 package com.server.greatbuildings.faith;
 
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Chunk;
+import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
-import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
 
 import java.util.List;
 
-/** The people of one temple: a priest walking between the court, the altar and the porch, and merchants. */
+/** The people of one sacred building: a priest walking his route, and merchants if it has them. */
 final class Congregation {
 
     private static final double PRIEST_STEP = 0.11;
@@ -21,44 +28,92 @@ final class Congregation {
 
     private final FaithManager faith;
     private final World world;
-    private final TempleSite site;
-    private final Villager[] merchants = new Villager[TempleSite.STALLS.size()];
-    private Villager priest;
+    private final Cult.Site site;
+    private final Cult cult;
+    private final Villager[] merchants;
+    private LivingEntity priest;
     private int target = 1, direction = 1, wait;
 
-    Congregation(FaithManager faith, World world, TempleSite site) {
+    Congregation(FaithManager faith, World world, Cult.Site site) {
         this.faith = faith;
         this.world = world;
         this.site = site;
+        this.cult = site.cult();
+        this.merchants = new Villager[cult.stalls().size()];
     }
 
     /** Every 5 seconds: brings in whoever is missing where chunks are active, and turns merchants to customers. */
-    void gather() {
+    void gather(Treasury treasury, boolean defiled) {
+        if (!defiled && active(at(cult.chest()))) {
+            treasury.tend(world, site);
+        }
         if (!alive(priest) && routeActive()) {
-            Location start = at(TempleSite.PRIEST_ROUTE.getFirst());
+            Location start = at(cult.route().getFirst());
             target = 1;
             direction = 1;
             wait = STOP_TICKS;
-            priest = world.spawn(start, Villager.class, v -> {
-                faith.prepare(v, "faith.priest.name", "Священник", NamedTextColor.LIGHT_PURPLE);
-                v.setAI(false);
-                v.setProfession(Villager.Profession.CLERIC);
-                v.setVillagerType(Villager.Type.DESERT);
-                v.setRecipes(List.of());
-            });
+            priest = cult == Cult.APOLLO ? spawnKeeper(start) : spawnPriest(start);
         }
         for (int i = 0; i < merchants.length; i++) {
             if (alive(merchants[i])) {
                 greet(merchants[i]);
                 continue;
             }
-            Location spot = at(TempleSite.STALLS.get(i));
+            Location spot = at(cult.stalls().get(i));
             if (active(spot) && standable(spot)) {
-                Location middle = at(TempleSite.COURT_CENTER);
+                Location middle = at(cult.center());
                 spot.setYaw(Guidance.yaw(middle.getX() - spot.getX(), middle.getZ() - spot.getZ()));
                 merchants[i] = Goods.spawnMerchant(faith, world, spot, i);
             }
         }
+    }
+
+    private Villager spawnPriest(Location start) {
+        return world.spawn(start, Villager.class, v -> {
+            faith.prepare(v, cult.path("priest.name"), NamedTextColor.LIGHT_PURPLE);
+            v.setAI(false);
+            v.setProfession(Villager.Profession.CLERIC);
+            v.setVillagerType(Villager.Type.DESERT);
+            v.setRecipes(List.of());
+        });
+    }
+
+    /** The keeper of the statue: a human in a white tunic with a golden wreath. */
+    private Mannequin spawnKeeper(Location start) {
+        return world.spawn(start, Mannequin.class, m -> {
+            faith.prepare(m, cult.path("priest.name"), NamedTextColor.GOLD);
+            m.setImmovable(true);
+            m.setDescription(null);
+            var equipment = m.getEquipment();
+            equipment.setHelmet(new ItemStack(Material.GOLDEN_HELMET));
+            equipment.setChestplate(tunic(Material.LEATHER_CHESTPLATE, Color.WHITE));
+            equipment.setLeggings(tunic(Material.LEATHER_LEGGINGS, Color.WHITE));
+            equipment.setBoots(tunic(Material.LEATHER_BOOTS, Color.fromRGB(0xB8860B)));
+            equipment.setItemInMainHand(new ItemStack(Material.BOW));
+        });
+    }
+
+    private static ItemStack tunic(Material material, Color color) {
+        ItemStack item = new ItemStack(material);
+        item.editMeta(LeatherArmorMeta.class, meta -> meta.setColor(color));
+        return item;
+    }
+
+    /** The priest, or null while he is away. */
+    Entity priest() {
+        return alive(priest) ? priest : null;
+    }
+
+    boolean isPriest(Entity entity) {
+        return entity.equals(priest);
+    }
+
+    Cult.Site site() {
+        return site;
+    }
+
+    World world() {
+        return world;
     }
 
     private void greet(Villager merchant) {
@@ -84,7 +139,7 @@ final class Congregation {
             return;
         }
         Location now = priest.getLocation();
-        Location to = at(TempleSite.PRIEST_ROUTE.get(target));
+        Location to = at(cult.route().get(target));
         double dx = to.getX() - now.getX(), dy = to.getY() - now.getY(), dz = to.getZ() - now.getZ();
         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (distance <= PRIEST_STEP) {
@@ -105,25 +160,25 @@ final class Congregation {
 
     private void arrive() {
         int stop = target;
-        if (target == TempleSite.PRIEST_ROUTE.size() - 1) {
+        if (target == cult.route().size() - 1) {
             direction = -1;
         } else if (target == 0) {
             direction = 1;
         }
         target += direction;
-        if (!TempleSite.PRIEST_STOPS.contains(stop)) {
+        if (!cult.stops().contains(stop)) {
             return;
         }
         wait = STOP_TICKS;
-        Location altar = at(TempleSite.ALTAR);
+        Location altar = at(cult.altar());
         Location here = priest.getLocation();
-        if (stop == 4) {
+        if (cult.altarStops().contains(stop)) {
             priest.setRotation(Guidance.yaw(altar.getX() - here.getX(), altar.getZ() - here.getZ()), -10);
-            world.spawnParticle(Particle.END_ROD, altar.clone().add(0, 2, 0), 40, 1.5, 1.5, 1.5, 0.02);
+            world.spawnParticle(Particle.END_ROD, altar, 40, 1.2, 1.2, 1.2, 0.02);
             world.playSound(here, Sound.BLOCK_BELL_USE, SoundCategory.NEUTRAL, 1.5f, 0.8f);
-            faith.speak(priest, "faith.priest.altar-lines", 24);
+            faith.speak(priest, cult.path("priest.altar-lines"), 24);
         } else {
-            faith.speak(priest, "faith.priest.lines", 16);
+            faith.speak(priest, cult.path("priest.lines"), 16);
         }
     }
 
@@ -138,13 +193,13 @@ final class Congregation {
         }
     }
 
-    private Location at(TempleSite.Spot s) {
+    private Location at(Cult.Spot s) {
         return new Location(world, site.x(s) + 0.5, site.y(s), site.z(s) + 0.5);
     }
 
     private boolean routeActive() {
-        return TempleSite.PRIEST_ROUTE.stream().map(this::at).allMatch(this::active)
-                && standable(at(TempleSite.PRIEST_ROUTE.getFirst()));
+        return cult.route().stream().map(this::at).allMatch(this::active)
+                && standable(at(cult.route().getFirst()));
     }
 
     private boolean active(Location l) {
@@ -159,7 +214,7 @@ final class Congregation {
                 && feet.getRelative(0, -1, 0).getType().isSolid();
     }
 
-    private static boolean alive(Villager v) {
+    private static boolean alive(Entity v) {
         return v != null && v.isValid();
     }
 }

@@ -10,13 +10,13 @@ final class Guidance {
     private Guidance() {
     }
 
-    static String directions(double dx, double dz) {
+    static String directions(String place, double dx, double dz) {
         double distance = Math.hypot(dx, dz);
         if (distance < 64) {
-            return "Храм совсем рядом — подними глаза!";
+            return place + " совсем рядом — подними глаза!";
         }
         long rounded = Math.max(100, Math.round(distance / 100.0) * 100);
-        return "Храм " + Placement.compassDirection(dx, dz) + ", примерно в " + rounded + " блоках отсюда.";
+        return place + " " + Placement.compassDirection(dx, dz) + ", примерно в " + rounded + " блоках отсюда.";
     }
 
     /** Next point at most {@code step} blocks towards the goal, turned by {@code turn} radians to get around obstacles. */
