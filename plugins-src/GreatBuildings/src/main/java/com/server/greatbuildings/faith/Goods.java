@@ -20,6 +20,8 @@ import java.util.random.RandomGenerator;
 final class Goods {
 
     private static final int MAX_USES = 64;
+    /** Stall number of the shop-house; 0..2 are the temple court. */
+    static final int SHOP = 100;
 
     private Goods() {
     }
@@ -46,6 +48,24 @@ final class Goods {
                             sell(1, named(Material.HONEY_BOTTLE, 2, "Мёд праздничного стола")),
                             sell(2, named(Material.GOLDEN_CARROT, 4, "Золотая морковь Дня Покоя")),
                             sell(1, named(Material.WHEAT, 8, "Сноп первого урожая"))));
+                }
+                case SHOP -> {
+                    faith.prepare(v, "faith.shop.merchant.name", NamedTextColor.GOLD);
+                    v.setProfession(Villager.Profession.MASON);
+                    v.setRecipes(List.of(
+                            buy(new ItemStack(Material.WHEAT, 16), 1),
+                            buy(new ItemStack(Material.WHITE_WOOL, 12), 1),
+                            sell(1, named(Material.FLOWER_POT, 2, "Меловая чаша")),
+                            sell(2, named(Material.DECORATED_POT, 1, "Глиняный кувшин")),
+                            sell(1, named(Material.CANDLE, 3, "Масляный светильник")),
+                            sell(1, named(Material.BREAD, 4, "Ячменная лепёшка")),
+                            sell(1, named(Material.SWEET_BERRIES, 8, "Сушёные финики")),
+                            sell(2, named(Material.HONEY_BOTTLE, 2, "Финиковый мёд")),
+                            sell(1, named(Material.COOKED_COD, 4, "Солёная рыба с озера")),
+                            sell(2, named(Material.WHITE_WOOL, 6, "Тонкий лён")),
+                            sell(3, named(Material.BLUE_WOOL, 4, "Шерсть, крашенная индиго")),
+                            sell(3, named(Material.HONEYCOMB, 2, "Душистый бальзам")),
+                            sell(1, named(Material.PAPER, 6, "Листы папируса"))));
                 }
                 default -> {
                     faith.prepare(v, "faith.temple.merchants.cloth", NamedTextColor.GOLD);
@@ -90,6 +110,13 @@ final class Goods {
         MerchantRecipe recipe = new MerchantRecipe(goods, MAX_USES);
         recipe.setExperienceReward(false);
         recipe.addIngredient(new ItemStack(Material.EMERALD, emeralds));
+        return recipe;
+    }
+
+    private static MerchantRecipe buy(ItemStack goods, int emeralds) {
+        MerchantRecipe recipe = new MerchantRecipe(new ItemStack(Material.EMERALD, emeralds), MAX_USES);
+        recipe.setExperienceReward(false);
+        recipe.addIngredient(goods);
         return recipe;
     }
 

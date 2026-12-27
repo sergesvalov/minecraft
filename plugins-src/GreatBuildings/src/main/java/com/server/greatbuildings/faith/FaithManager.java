@@ -106,7 +106,7 @@ public final class FaithManager implements Listener {
     private void checkTemples() {
         Set<BuildingRegistry.Entry> standing = new HashSet<>();
         for (BuildingRegistry.Entry entry : registry.all()) {
-            if (Cult.byId(entry.id()) != null) {
+            if (Cult.inhabited(entry.id()) != null) {
                 standing.add(entry);
             }
         }
@@ -117,8 +117,10 @@ public final class FaithManager implements Listener {
                 return false;
             }
             e.getValue().leave();
-            treasury.remove(e.getValue().world(), e.getValue().site());
-            guardian.forget(e.getValue().world(), e.getValue().site());
+            if (e.getValue().site().cult().sacred()) {
+                treasury.remove(e.getValue().world(), e.getValue().site());
+                guardian.forget(e.getValue().world(), e.getValue().site());
+            }
             return true;
         });
         for (BuildingRegistry.Entry entry : standing) {
@@ -132,7 +134,7 @@ public final class FaithManager implements Listener {
                 if (looked.add(entry)) {
                     Set<Long> chunks = new HashSet<>();
                     for (StructureRotation rotation : StructureRotation.values()) {
-                        Cult cult = Cult.byId(entry.id());
+                        Cult cult = Cult.inhabited(entry.id());
                         Cult.Site site = new Cult.Site(cult, entry.x(), entry.y() - 1, entry.z(), rotation);
                         cult.gold().forEach(s -> chunks.add(Guardian.pack(site.x(s) >> 4, site.z(s) >> 4)));
                     }
@@ -141,6 +143,10 @@ public final class FaithManager implements Listener {
                 continue;
             }
             Cult.Site site = congregation.site();
+            if (!site.cult().sacred()) {
+                congregation.gather(treasury, false);
+                continue;
+            }
             if (guardian.repairDue(world, site, System.currentTimeMillis())) {
                 boolean lost = guardian.defiled(world, site);
                 guardian.repair(world, site, () -> {
@@ -153,15 +159,16 @@ public final class FaithManager implements Listener {
     }
 
     private void recognise(BuildingRegistry.Entry entry, World world) {
-        Cult.Site site = Cult.byId(entry.id()).detect(entry.x(), entry.y(), entry.z(),
-                (x, y, z) -> world.getType(x, y, z) == Material.GOLD_BLOCK
-                        || guardian.wasGold(Cult.byId(entry.id()), world, x, y, z));
+        Cult cult = Cult.inhabited(entry.id());
+        Cult.Site site = cult.detect(entry.x(), entry.y(), entry.z(),
+                (x, y, z) -> world.getType(x, y, z) == cult.marker()
+                        || cult.sacred() && guardian.wasGold(cult, world, x, y, z));
         if (site == null) {
-            plugin.getLogger().info("Nothing sacred found at " + entry.serialize());
+            plugin.getLogger().info("Nothing to bring to life at " + entry.serialize());
             return;
         }
         congregations.put(entry, new Congregation(this, world, site));
-        plugin.getLogger().info("Sacred building " + entry.serialize() + ", rotation " + site.rotation());
+        plugin.getLogger().info("Brought to life: " + entry.serialize() + ", rotation " + site.rotation());
     }
 
     private void walkPriests() {
@@ -335,7 +342,7 @@ public final class FaithManager implements Listener {
             return; // the superadmin rebuilds as they like
         }
         for (Congregation c : congregations.values()) {
-            if (!c.world().equals(block.getWorld())) {
+            if (!c.site().cult().sacred() || !c.world().equals(block.getWorld())) {
                 continue;
             }
             int count = guardian.broken(c.world(), c.site(), block, player != null);
@@ -377,7 +384,7 @@ public final class FaithManager implements Listener {
 
     /** Repairs everything now instead of waiting for the repair hour. */
     public void repairAll() {
-        congregations.values().forEach(c -> guardian.repairNow(c.world(), c.site()));
+        congregations.values().stream().filter(c -> c.site().cult().sacred()).forEach(c -> guardian.repairNow(c.world(), c.site()));
     }
 
     // ------------------------------------------------------------------ events

@@ -52,16 +52,19 @@ class BuildingSnapshotTest {
                     "8e4e9e2ad1f0bda0e58b2523a678ff48c54128985c3132d3a0a9d39f3cf7e6ab"),
             "gladiators", new ExpectedSnapshot(
                     36929, 90, 4, 1, 15,
-                    "556eb6b63a855e62e5e827ad20f53a3ee1dcdb3f1f8a227e3c89639c2a829284")
+                    "556eb6b63a855e62e5e827ad20f53a3ee1dcdb3f1f8a227e3c89639c2a829284"),
+            "shop", new ExpectedSnapshot(
+                    5586, 53, 2, 1, 2,
+                    "3103f9bf5820aa1cc886266a06619c0949fb192013c37ebfdca5353e03c4c41f")
     );
 
     @Test
     void catalogAndMetadataAreValid() {
         BuildingCatalog catalog = new BuildingCatalog();
-        assertEquals(8, catalog.all().size());
+        assertEquals(9, catalog.all().size());
         assertEquals(2, catalog.byCountry(Country.GEORGIA).size());
         assertEquals(5, catalog.byCountry(Country.CYPRUS).size());
-        assertEquals(1, catalog.byCountry(Country.ISRAEL).size());
+        assertEquals(2, catalog.byCountry(Country.ISRAEL).size());
         assertNotNull(catalog.byId("BAGRATI"));
         assertNotNull(catalog.byId("KOURION"));
         assertNotNull(catalog.byId("APOLLO"));

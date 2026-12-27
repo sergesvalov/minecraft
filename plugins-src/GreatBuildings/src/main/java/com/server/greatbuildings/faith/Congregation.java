@@ -32,6 +32,7 @@ final class Congregation {
     private final Cult cult;
     private final Villager[] merchants;
     private LivingEntity priest;
+    private long nextGreeting;
     private int target = 1, direction = 1, wait;
 
     Congregation(FaithManager faith, World world, Cult.Site site) {
@@ -44,10 +45,10 @@ final class Congregation {
 
     /** Every 5 seconds: brings in whoever is missing where chunks are active, and turns merchants to customers. */
     void gather(Treasury treasury, boolean defiled) {
-        if (!defiled && active(at(cult.chest()))) {
+        if (cult.sacred() && !defiled && active(at(cult.chest()))) {
             treasury.tend(world, site);
         }
-        if (!alive(priest) && routeActive()) {
+        if (cult.sacred() && !alive(priest) && routeActive()) {
             Location start = at(cult.route().getFirst());
             target = 1;
             direction = 1;
@@ -63,7 +64,7 @@ final class Congregation {
             if (active(spot) && standable(spot)) {
                 Location middle = at(cult.center());
                 spot.setYaw(Guidance.yaw(middle.getX() - spot.getX(), middle.getZ() - spot.getZ()));
-                merchants[i] = Goods.spawnMerchant(faith, world, spot, i);
+                merchants[i] = Goods.spawnMerchant(faith, world, spot, cult == Cult.SHOP ? Goods.SHOP : i);
             }
         }
     }
@@ -125,6 +126,10 @@ final class Congregation {
             }
         }
         if (nearest != null) {
+            if (cult == Cult.SHOP && System.currentTimeMillis() >= nextGreeting) {
+                nextGreeting = System.currentTimeMillis() + 90_000L;
+                faith.speak(merchant, cult.path("merchant.lines"), 8);
+            }
             merchant.setRotation(Guidance.yaw(nearest.getX() - merchant.getX(), nearest.getZ() - merchant.getZ()), 0);
         }
     }

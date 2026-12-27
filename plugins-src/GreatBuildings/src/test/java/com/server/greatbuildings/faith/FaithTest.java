@@ -29,7 +29,7 @@ class FaithTest {
 
     @Test
     void recognisesEveryRotation() {
-        for (Cult cult : Cult.ALL) {
+        for (Cult cult : List.of(Cult.TEMPLE, Cult.APOLLO, Cult.SHOP)) {
             for (StructureRotation rotation : StructureRotation.values()) {
                 Cult.Site real = new Cult.Site(cult, -2212, 101, -144, rotation);
                 Set<List<Integer>> gold = new HashSet<>();
@@ -38,6 +38,19 @@ class FaithTest {
             }
             assertNull(cult.detect(0, 64, 0, (x, y, z) -> false));
         }
+    }
+
+    @Test
+    void shopHasRoomForItsMerchantBehindTheCounter() {
+        Plan plan = plan(Cult.SHOP);
+        for (Cult.Spot s : Cult.SHOP.gold()) {
+            assertTrue(plan.get(s.x(), s.y(), s.z()).startsWith("minecraft:stripped_dark_oak_wood"));
+        }
+        Cult.Spot m = Cult.SHOP.stalls().getFirst();
+        assertFree(plan, m.x(), m.y(), m.z());
+        // Customers reach him over the counter
+        assertPassable(plan, m.x(), m.y() + 1, m.z() + 1);
+        assertFree(plan, m.x(), m.y(), m.z() + 2);
     }
 
     @Test

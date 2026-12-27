@@ -8,6 +8,7 @@ import com.server.greatbuildings.cyprus.Paphos;
 import com.server.greatbuildings.georgia.Bagrati;
 import com.server.greatbuildings.georgia.Svetitskhoveli;
 import com.server.greatbuildings.israel.JerusalemTemple;
+import com.server.greatbuildings.israel.JudeanShop;
 import com.server.greatbuildings.model.Building;
 import com.server.greatbuildings.model.Country;
 
@@ -33,6 +34,7 @@ public final class BuildingCatalog {
         register(new EustoliosHouse());
         register(new GladiatorsHouse());
         register(new JerusalemTemple());
+        register(new JudeanShop());
     }
 
     private void register(Building building) {
