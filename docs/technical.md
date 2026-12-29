@@ -19,7 +19,7 @@
 
 - Ограничение `MEMORY: "1536M"` и `oom_score_adj: -500` защищают игровой сервер от OOM-killer на 4 ГБ Raspberry Pi 4 во время параллельных сборок Jenkins.
 - Игровые плагины из `MODRINTH_PROJECTS`: `authmereloaded,gsit,axgraves,chunky`; из `PLUGINS`: Geyser, Floodgate, `EssentialsX-2.22.1.jar`, LuckPerms (на Modrinth нет пометки 26.4.1). Строка `FastAsyncWorldEdit` в [docker-compose.yml](../docker-compose.yml) временно закомментирована до совместимости с 26.4.1; `squaremap` временно убран по той же причине.
-- На каждом старте через `RCON_CMDS_STARTUP` суперадмину `papa` выдаются `op papa` и права LuckPerms: `halloumi.tavern`, `halloumi.inn`, `greatbuildings.build`.
+- На каждом старте через `RCON_CMDS_STARTUP` суперадмину `papa` выдаются `op papa` и права LuckPerms: `halloumi.tavern`, `halloumi.inn`, `greatbuildings.build`, `hearthward.bypass`.
 
 ---
 
@@ -27,7 +27,7 @@
 
 Пайплайн описан в [Jenkinsfile](../Jenkinsfile):
 
-1. **Сборка плагинов:** запускает [build-plugin.sh](../scripts/build-plugin.sh) для `WardenLog`, `HalloumiTrader` и `GreatBuildings` через Docker-образ `maven:3.9-eclipse-temurin-25`.
+1. **Сборка плагинов:** запускает [build-plugin.sh](../scripts/build-plugin.sh) для `WardenLog`, `HalloumiTrader`, `GreatBuildings` и [HearthWard](plugins/hearth-ward-technical.md) через Docker-образ `maven:3.9-eclipse-temurin-25`.
    - Скрипт читает `<version>` из `pom.xml` и пропускает сборку, если `data/plugins/<Name>-<Version>.jar` уже существует.
    - Перед сборкой удаляет устаревшие `data/plugins/<Name>-*.jar` и в конце не допускает дубликатов (`Ambiguous plugin name`).
 2. **Подготовка сервера (`Prepare Server Scripts`):**

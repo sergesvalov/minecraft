@@ -34,6 +34,7 @@
 | [GreatBuildings (`v1.21`)](docs/plugins/great-buildings.md) | 10 исторических построек 1:1 (Грузия, Кипр, Израиль), команды, сиденья с подушками, архитектура |
 | [HalloumiTrader (`v1.7`)](docs/plugins/halloumi-trader.md) | Торговцы халуми, таверны по биомам, меню мезе, постоялец, сиденья |
 | [WardenLog (`v2.2`)](docs/plugins/warden-log.md) | Логирование событий в `events.jsonl`, фильтры, лимиты анти-лага и ротация логов |
-| [HearthWard (`v1.0`)](docs/plugins/hearth-ward.md) | Оберег очага: защита замкнутых строений с крышей (`/ward`), доступ только владельцу, друзьям и `papa` |
+| [HearthWard (`v1.0`) — для игроков](docs/plugins/hearth-ward.md) | Оберег очага: как защитить дом (`/ward`), команды, доступ и FAQ |
+| [HearthWard (`v1.0`) — техописание](docs/plugins/hearth-ward-technical.md) | Архитектура, BFS-сканер комнат/крыши, формат `HWRD`, события защиты и тесты |
 | [Ресурспак «Халуми»](docs/resourcepack.md) | Иконки блюд 16×16 для Java и Bedrock (Geyser) |
 | [TODO](docs/todo.md) | Открытые и выполненные задачи по инфраструктуре и безопасности |
