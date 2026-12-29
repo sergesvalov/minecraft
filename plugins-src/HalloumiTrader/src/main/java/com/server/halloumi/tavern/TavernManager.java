@@ -147,8 +147,7 @@ public final class TavernManager {
                 }
                 taverns.set(i, tavern);
             }
-            if (!world.isChunkLoaded(tavern.chunkX(), tavern.chunkZ())
-                    || !world.getChunkAt(tavern.chunkX(), tavern.chunkZ()).isEntitiesLoaded()) {
+            if (!areaLoaded(world, npcSearchArea(tavern), true)) {
                 continue;
             }
             if (!tavern.decorated()) {
@@ -194,18 +193,35 @@ public final class TavernManager {
         return t.world() + " " + t.x() + " " + t.y() + " " + t.z();
     }
 
+    public static int[] npcSearchArea(Tavern tavern) {
+        return new int[]{
+                tavern.x() - 8, tavern.z() - 8,
+                tavern.x() + TavernLayout.SIZE_X + 8, tavern.z() + TavernLayout.SIZE_Z + 8
+        };
+    }
+
     private void tickTavern(World world, Tavern tavern) {
-        BoundingBox box = new BoundingBox(tavern.x() - 1, tavern.y(), tavern.z() - 1,
-                tavern.x() + TavernLayout.SIZE_X + 1, tavern.y() + TavernLayout.DECK + 1,
-                tavern.z() + TavernLayout.SIZE_Z + 1);
+        int[] area = npcSearchArea(tavern);
+        BoundingBox house = new BoundingBox(area[0], tavern.y() - 2, area[1],
+                area[2], tavern.y() + TavernLayout.CEILING, area[3]);
+
         WanderingTrader innkeeper = null;
+        int removedInnkeepers = 0;
         int guests = 0;
-        for (Entity entity : world.getNearbyEntities(box, e -> e instanceof WanderingTrader)) {
+        for (Entity entity : world.getNearbyEntities(house, e -> e instanceof WanderingTrader)) {
             if (traders.isInnkeeper(entity)) {
-                innkeeper = (WanderingTrader) entity;
+                if (innkeeper == null) {
+                    innkeeper = (WanderingTrader) entity;
+                } else {
+                    entity.remove();
+                    removedInnkeepers++;
+                }
             } else if (traders.isGuest(entity)) {
                 guests++;
             }
+        }
+        if (removedInnkeepers > 0) {
+            plugin.getLogger().info("Removed " + removedInnkeepers + " duplicate innkeeper(s) at " + where(tavern));
         }
 
         if (innkeeper == null) {
@@ -222,11 +238,33 @@ public final class TavernManager {
             }
         }
 
-        BoundingBox house = new BoundingBox(tavern.x() - 8, tavern.y() - 2, tavern.z() - 8,
-                tavern.x() + TavernLayout.SIZE_X + 8, tavern.y() + TavernLayout.CEILING, tavern.z() + TavernLayout.SIZE_Z + 8);
-        Villager resident = null;
+        List<Villager> foundResidents = new ArrayList<>();
         for (Entity entity : world.getNearbyEntities(house, e -> e instanceof Villager && residents.isResident(e))) {
-            resident = (Villager) entity;
+            foundResidents.add((Villager) entity);
+        }
+        Villager resident = null;
+        for (Villager candidate : foundResidents) {
+            if (residents.isTracked(candidate.getUniqueId())) {
+                resident = candidate;
+                break;
+            }
+        }
+        if (resident == null && !foundResidents.isEmpty()) {
+            resident = foundResidents.get(0);
+        }
+        int removedResidents = 0;
+        for (Villager candidate : foundResidents) {
+            if (candidate != resident) {
+                if (candidate.isInsideVehicle()) {
+                    candidate.leaveVehicle();
+                }
+                residents.untrack(candidate.getUniqueId());
+                candidate.remove();
+                removedResidents++;
+            }
+        }
+        if (removedResidents > 0) {
+            plugin.getLogger().info("Removed " + removedResidents + " duplicate resident(s) at " + where(tavern));
         }
         if (resident == null) {
             resident = residents.spawn(world, tavern);

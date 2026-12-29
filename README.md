@@ -22,7 +22,7 @@
   - `greatbuildings.build` — постройка исторических сооружений в масштабе 1:1 (`/gb build`, `/gb confirm`, `/gb undo`, `/gb tp`);
   - `hearthward.bypass` — обход и управление любым оберегом строения (`/ward`).
 - **Сторонние плагины:** `Geyser`, `Floodgate`, `EssentialsX 2.22.1`, `AuthMeReloaded`, `LuckPerms`, `GSit`, `AxGraves`, `Chunky` (`FAWE` и `Squaremap` временно отключены до выхода сборок под 26.4.1).
-- **Кастомные плагины проекта:** `WardenLog v2.2`, `HalloumiTrader v1.7`, `GreatBuildings v1.21`, `HearthWard v1.0`.
+- **Кастомные плагины проекта:** `WardenLog v2.2`, `HalloumiTrader v1.8`, `GreatBuildings v1.21`, `HearthWard v1.0`.
 
 ## Документация (`docs/`)
 
@@ -32,7 +32,7 @@
 | [Техническая документация](docs/technical.md) | Архитектура Docker, настройки под RPi 4, Jenkins CI/CD, бэкапы Restic и скрипты |
 | [Мониторинг Warden](docs/monitoring.md) | Архитектура `WardenLog` + `warden-monitor`, дашборд, Telegram, все 22 метрики Prometheus |
 | [GreatBuildings (`v1.21`)](docs/plugins/great-buildings.md) | 10 исторических построек 1:1 (Грузия, Кипр, Израиль), команды, сиденья с подушками, архитектура |
-| [HalloumiTrader (`v1.7`)](docs/plugins/halloumi-trader.md) | Торговцы халуми, таверны по биомам, меню мезе, постоялец, сиденья |
+| [HalloumiTrader (`v1.8`)](docs/plugins/halloumi-trader.md) | Торговцы халуми, таверны по биомам, меню мезе, постоялец, сиденья |
 | [WardenLog (`v2.2`)](docs/plugins/warden-log.md) | Логирование событий в `events.jsonl`, фильтры, лимиты анти-лага и ротация логов |
 | [HearthWard (`v1.0`) — для игроков](docs/plugins/hearth-ward.md) | Оберег очага: как защитить дом (`/ward`), команды, доступ и FAQ |
 | [HearthWard (`v1.0`) — техописание](docs/plugins/hearth-ward-technical.md) | Архитектура, BFS-сканер комнат/крыши, формат `HWRD`, события защиты и тесты |

@@ -6,6 +6,7 @@ import com.server.halloumi.npc.ResidentRoutes;
 import com.server.halloumi.npc.Seats;
 import com.server.halloumi.tavern.OldTaverns;
 import com.server.halloumi.tavern.TavernLayout;
+import com.server.halloumi.tavern.TavernManager;
 import com.server.halloumi.tavern.TavernPopulator;
 import org.bukkit.block.BlockFace;
 import org.bukkit.util.Vector;
@@ -91,5 +92,18 @@ class TavernLogicTest {
         assertEquals(90f, Seats.yaw(BlockFace.WEST));
         assertEquals(180f, Seats.yaw(BlockFace.NORTH));
         assertEquals(-90f, Seats.yaw(BlockFace.EAST));
+    }
+
+    @Test
+    void npcSearchAreaCoversAllTavernChunksIncludingCounterAndEastHall() {
+        Tavern tavern = new Tavern("world", -592, 64, 4523, true, Tavern.State.BUILT);
+        int[] area = TavernManager.npcSearchArea(tavern);
+        int minCx = area[0] >> 4;
+        int minCz = area[1] >> 4;
+        int maxCx = area[2] >> 4;
+        int maxCz = area[3] >> 4;
+        // Innkeeper counter chunk (-37, 282) and east dining hall chunk (-36, 283) must both be covered
+        assertTrue(minCx <= -37 && maxCx >= -36, "Expected cx -37..-36 inside " + minCx + ".." + maxCx);
+        assertTrue(minCz <= 282 && maxCz >= 283, "Expected cz 282..283 inside " + minCz + ".." + maxCz);
     }
 }

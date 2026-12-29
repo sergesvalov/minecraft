@@ -123,6 +123,14 @@ public final class Residents implements Listener {
         r.innkeeper = innkeeper;
     }
 
+    public boolean isTracked(UUID uuid) {
+        return active.containsKey(uuid);
+    }
+
+    public void untrack(UUID uuid) {
+        active.remove(uuid);
+    }
+
     private void tick() {
         for (Iterator<Resident> it = active.values().iterator(); it.hasNext(); ) {
             Resident r = it.next();
@@ -264,6 +272,9 @@ public final class Residents implements Listener {
                 yaw = (float) Math.toDegrees(Math.atan2(-flat.getX(), flat.getZ()));
             }
             if (dist <= SPEED) {
+                if (!chunkReady(to)) {
+                    return;
+                }
                 to.setYaw(yaw);
                 villager.teleport(to);
                 here = step.to().clone();
@@ -273,10 +284,19 @@ public final class Residents implements Listener {
                 }
             } else {
                 Location next = at.clone().add(delta.multiply(SPEED / dist));
+                if (!chunkReady(next)) {
+                    return;
+                }
                 next.setYaw(yaw);
                 next.setPitch(0f);
                 villager.teleport(next);
             }
+        }
+
+        private boolean chunkReady(Location loc) {
+            int cx = loc.getBlockX() >> 4;
+            int cz = loc.getBlockZ() >> 4;
+            return world.isChunkLoaded(cx, cz) && world.getChunkAt(cx, cz).isEntitiesLoaded();
         }
 
         private void go(Vector to) {
