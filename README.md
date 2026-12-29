@@ -19,9 +19,10 @@
 - **Авторизация (`ONLINE_MODE=false`):** плагин **AuthMeReloaded** (`/register пароль пароль`, далее `/login пароль` в игровом чате — для Java и Bedrock).
 - **Суперадмин `papa`:** при каждом старте сервера `RCON_CMDS_STARTUP` в [docker-compose.yml](docker-compose.yml) выдаёт `papa` права оператора (`op papa`) и эксклюзивные права через **LuckPerms**:
   - `halloumi.tavern`, `halloumi.inn` — постройка кипрской таверны командой `/halloumi tavern` (`/halloumi inn`);
-  - `greatbuildings.build` — постройка исторических сооружений в масштабе 1:1 (`/gb build`, `/gb confirm`, `/gb undo`, `/gb tp`).
+  - `greatbuildings.build` — постройка исторических сооружений в масштабе 1:1 (`/gb build`, `/gb confirm`, `/gb undo`, `/gb tp`);
+  - `hearthward.bypass` — обход и управление любым оберегом строения (`/ward`).
 - **Сторонние плагины:** `Geyser`, `Floodgate`, `EssentialsX 2.22.1`, `AuthMeReloaded`, `LuckPerms`, `GSit`, `AxGraves`, `Chunky` (`FAWE` и `Squaremap` временно отключены до выхода сборок под 26.4.1).
-- **Кастомные плагины проекта:** `WardenLog v2.2`, `HalloumiTrader v1.7`, `GreatBuildings v1.21`.
+- **Кастомные плагины проекта:** `WardenLog v2.2`, `HalloumiTrader v1.7`, `GreatBuildings v1.21`, `HearthWard v1.0`.
 
 ## Документация (`docs/`)
 
@@ -33,5 +34,6 @@
 | [GreatBuildings (`v1.21`)](docs/plugins/great-buildings.md) | 10 исторических построек 1:1 (Грузия, Кипр, Израиль), команды, сиденья с подушками, архитектура |
 | [HalloumiTrader (`v1.7`)](docs/plugins/halloumi-trader.md) | Торговцы халуми, таверны по биомам, меню мезе, постоялец, сиденья |
 | [WardenLog (`v2.2`)](docs/plugins/warden-log.md) | Логирование событий в `events.jsonl`, фильтры, лимиты анти-лага и ротация логов |
+| [HearthWard (`v1.0`)](docs/plugins/hearth-ward.md) | Оберег очага: защита замкнутых строений с крышей (`/ward`), доступ только владельцу, друзьям и `papa` |
 | [Ресурспак «Халуми»](docs/resourcepack.md) | Иконки блюд 16×16 для Java и Bedrock (Geyser) |
 | [TODO](docs/todo.md) | Открытые и выполненные задачи по инфраструктуре и безопасности |

@@ -1,0 +1,21 @@
+name: HearthWard
+version: '${project.version}'
+main: com.server.hearthward.HearthWardPlugin
+api-version: '1.20'
+author: AI
+description: Оберег очага — защита замкнутых строений заклинанием; обойти может только papa.
+commands:
+  ward:
+    description: Управление оберегами строений
+    aliases: [hearthward, hw]
+    usage: /ward <cast [название]|confirm|remove [название]|info|list [all]|show|trust <ник>|untrust <ник>>
+permissions:
+  hearthward.cast:
+    description: Наложение оберега на своё замкнутое строение
+    default: op
+  hearthward.bypass:
+    # Superadmin only, not given to ops. RCON_CMDS_STARTUP in docker-compose.yml grants it
+    # to papa through LuckPerms on every server start.
+    description: Обход и управление любым оберегом
+    default: false
+

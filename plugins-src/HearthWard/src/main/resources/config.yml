@@ -1,0 +1,10 @@
+# HearthWard — настройки оберега строений
+max-interior-blocks: 15000
+max-span-xz: 64
+max-span-y: 48
+max-roof-scan-up: 32
+roof-extension-layers: 2
+max-wards-per-player: 5
+confirm-timeout-seconds: 60
+superadmin-name: "papa"
+
