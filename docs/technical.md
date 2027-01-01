@@ -27,7 +27,7 @@
 
 Пайплайн описан в [Jenkinsfile](../Jenkinsfile):
 
-1. **Сборка плагинов:** запускает [build-plugin.sh](../scripts/build-plugin.sh) для `WardenLog`, `HalloumiTrader`, `GreatBuildings` и [HearthWard](plugins/hearth-ward-technical.md) через Docker-образ `maven:3.9-eclipse-temurin-25`.
+1. **Сборка плагинов:** запускает [build-plugin.sh](../scripts/build-plugin.sh) для `WardenLog`, `HalloumiTrader`, `GreatBuildings`, [HearthWard](plugins/hearth-ward-technical.md) и [WorldAtlas](plugins/world-atlas.md) через Docker-образ `maven:3.9-eclipse-temurin-25`.
    - Скрипт читает `<version>` из `pom.xml` и пропускает сборку, если `data/plugins/<Name>-<Version>.jar` уже существует.
    - Перед сборкой удаляет устаревшие `data/plugins/<Name>-*.jar` и в конце не допускает дубликатов (`Ambiguous plugin name`).
 2. **Подготовка сервера (`Prepare Server Scripts`):**

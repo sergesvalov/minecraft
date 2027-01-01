@@ -22,7 +22,7 @@ services:
       - "19132:19132/udp"      # Bedrock Edition UDP (RakNet)
       - "19132:19132/tcp"      # Bedrock Edition TCP (NetherNet HTTP signaling)
       - "19133:19133/udp"      # Bedrock Edition UDP (NetherNet WebRTC)
-      - "25581:8080"           # Squaremap Web Interface
+      - "25581:8080"           # WorldAtlas Web Map
     environment:
       TZ: "Europe/Athens"
       # Heap only; the JVM's real RSS is ~0.7 GB more. At 2G the server used

@@ -8,7 +8,7 @@
 |---|---|---|
 | **Java Edition** | `<SERVER_IP>:25566` | Основной вход для ПК-игроков |
 | **Bedrock Edition** | `<SERVER_IP>:19132` | Вход с телефонов и консолей (UDP/TCP) |
-| **Squaremap** | `http://<SERVER_IP>:25581` | Интерактивная 2D-карта мира в браузере (временно отключена до выхода Squaremap под 26.4.1) |
+| **Веб-карта (WorldAtlas)** | `http://<SERVER_IP>:25581` | Интерактивная 2D-карта мира со слоями игроков, памятников, таверн и оберегов |
 | **FileBrowser** | `http://<SERVER_IP>:25580` | Веб-менеджер файлов сервера |
 | **Warden Dashboard** | `http://<SERVER_IP>:8002/dashboard` | Онлайн-панель: статус, TPS, пинг, бэкапы и последние 100 событий |
 | **Warden Telegram** | `http://<SERVER_IP>:8002/tg` | Настройка уведомлений в Telegram |
@@ -22,7 +22,7 @@
   - `greatbuildings.build` — постройка исторических сооружений в масштабе 1:1 (`/gb build`, `/gb confirm`, `/gb undo`, `/gb tp`);
   - `hearthward.bypass` — обход и управление любым оберегом строения (`/ward`).
 - **Сторонние плагины:** `Geyser`, `Floodgate`, `EssentialsX 2.22.1`, `AuthMeReloaded`, `LuckPerms`, `GSit`, `AxGraves`, `Chunky` (`FAWE` и `Squaremap` временно отключены до выхода сборок под 26.4.1).
-- **Кастомные плагины проекта:** `WardenLog v2.2`, `HalloumiTrader v1.8`, `GreatBuildings v1.21`, `HearthWard v1.0`.
+- **Кастомные плагины проекта:** `WardenLog v2.2`, `HalloumiTrader v1.8`, `GreatBuildings v1.21`, `HearthWard v1.0`, `WorldAtlas v1.0`.
 
 ## Документация (`docs/`)
 
@@ -36,5 +36,6 @@
 | [WardenLog (`v2.2`)](docs/plugins/warden-log.md) | Логирование событий в `events.jsonl`, фильтры, лимиты анти-лага и ротация логов |
 | [HearthWard (`v1.0`) — для игроков](docs/plugins/hearth-ward.md) | Оберег очага: как защитить дом (`/ward`), команды, доступ и FAQ |
 | [HearthWard (`v1.0`) — техописание](docs/plugins/hearth-ward-technical.md) | Архитектура, BFS-сканер комнат/крыши, формат `HWRD`, события защиты и тесты |
+| [WorldAtlas (`v1.0`)](docs/plugins/world-atlas.md) | Своя лёгкая 2D веб-карта без NMS на порту `25581` со слоями маркеров |
 | [Ресурспак «Халуми»](docs/resourcepack.md) | Иконки блюд 16×16 для Java и Bedrock (Geyser) |
 | [TODO](docs/todo.md) | Открытые и выполненные задачи по инфраструктуре и безопасности |

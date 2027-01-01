@@ -1,0 +1,13 @@
+# WorldAtlas — лёгкая 2D веб-карта без NMS
+http-host: "0.0.0.0"
+http-port: 8080
+map-title: "Карта сервера"
+world: "world"
+chunks-per-batch: 2
+batch-interval-ticks: 5
+tile-flush-seconds: 5
+max-cached-tiles: 8
+auto-render-on-load: true
+player-poll-seconds: 2
+marker-poll-seconds: 15
+

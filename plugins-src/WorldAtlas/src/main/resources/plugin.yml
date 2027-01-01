@@ -1,0 +1,16 @@
+name: WorldAtlas
+version: '${project.version}'
+main: com.server.worldatlas.WorldAtlasPlugin
+api-version: '1.20'
+author: AI
+description: Лёгкая 2D веб-карта мира без NMS со слоями игроков, памятников, таверн и оберегов.
+commands:
+  atlas:
+    description: Управление веб-картой WorldAtlas
+    aliases: [wmap]
+    usage: /atlas <status|render [radius|landmarks|all]|stop|reload>
+permissions:
+  worldatlas.admin:
+    description: Управление рендером и настройками веб-карты
+    default: op
+
