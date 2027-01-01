@@ -160,7 +160,7 @@ public final class TileStore {
         Path file = tilePath(key.world(), key.rx(), key.rz());
         if (Files.exists(file)) {
             try {
-                BufferedImage loaded = ImageIO.read(file);
+                BufferedImage loaded = ImageIO.read(file.toFile());
                 if (loaded != null) {
                     BufferedImage argb = new BufferedImage(TILE_SIZE, TILE_SIZE, BufferedImage.TYPE_INT_ARGB);
                     argb.getGraphics().drawImage(loaded, 0, 0, null);
