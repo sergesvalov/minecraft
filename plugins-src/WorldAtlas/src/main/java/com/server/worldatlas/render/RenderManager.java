@@ -7,7 +7,9 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Queue;
@@ -17,6 +19,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -47,7 +50,13 @@ public final class RenderManager {
     private final AtomicInteger backfillDone = new AtomicInteger();
     private final AtomicLong totalRendered = new AtomicLong();
 
+    private final AtomicBoolean mcaScanning = new AtomicBoolean();
+    private final AtomicBoolean mcaCancelled = new AtomicBoolean();
+    private final AtomicInteger mcaRegionsTotal = new AtomicInteger();
+    private final AtomicInteger mcaRegionsDone = new AtomicInteger();
+
     private ExecutorService worker;
+    private ExecutorService mcaExecutor;
     private BukkitTask batchTask;
     private BukkitTask flushTask;
 
@@ -66,12 +75,19 @@ public final class RenderManager {
             t.setDaemon(true);
             return t;
         });
+        mcaExecutor = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "WorldAtlas-McaScanner");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            return t;
+        });
         batchTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickBatch, batchIntervalTicks, batchIntervalTicks);
         flushTask = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, tileStore::flushDirty,
                 flushSeconds * 20L, flushSeconds * 20L);
     }
 
     public void shutdown() {
+        mcaCancelled.set(true);
         if (batchTask != null) {
             batchTask.cancel();
             batchTask = null;
@@ -79,6 +95,15 @@ public final class RenderManager {
         if (flushTask != null) {
             flushTask.cancel();
             flushTask = null;
+        }
+        if (mcaExecutor != null) {
+            mcaExecutor.shutdownNow();
+            try {
+                mcaExecutor.awaitTermination(3, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            mcaExecutor = null;
         }
         if (worker != null) {
             worker.shutdown();
@@ -139,13 +164,99 @@ public final class RenderManager {
         return added;
     }
 
+    /**
+     * Scans existing {@code .mca} region files directly on a low-priority background thread
+     * with zero main-thread tick impact. Regions closest to {@code (centerRx, centerRz)} render first.
+     */
+    public int startMcaScan(World world, boolean overwrite, int centerRx, int centerRz) {
+        ExecutorService exec = mcaExecutor;
+        if (exec == null || exec.isShutdown() || world == null) {
+            return 0;
+        }
+        Path regionDir = TileStore.resolveRegionDir(world);
+        List<TileStore.RegionFile> discovered = TileStore.discoverRegionFiles(regionDir);
+        String wName = world.getName();
+        List<TileStore.RegionFile> todo = new ArrayList<>();
+        for (TileStore.RegionFile rf : discovered) {
+            if (overwrite || !tileStore.hasTile(wName, rf.rx(), rf.rz())) {
+                todo.add(rf);
+            }
+        }
+        if (todo.isEmpty()) {
+            return 0;
+        }
+        todo.sort(Comparator.comparingLong(rf -> {
+            long dx = (long) rf.rx() - centerRx;
+            long dz = (long) rf.rz() - centerRz;
+            return dx * dx + dz * dz;
+        }));
+
+        mcaCancelled.set(false);
+        mcaScanning.set(true);
+        mcaRegionsDone.set(0);
+        mcaRegionsTotal.set(todo.size());
+
+        final int total = todo.size();
+        exec.submit(() -> {
+            long startMs = System.currentTimeMillis();
+            int renderedRegions = 0;
+            long renderedChunks = 0;
+            try {
+                for (TileStore.RegionFile rf : todo) {
+                    if (mcaCancelled.get() || Thread.currentThread().isInterrupted()) {
+                        break;
+                    }
+                    try {
+                        McaRegionRenderer.Result res = McaRegionRenderer.renderRegion(rf.path());
+                        if (res.image() != null && res.chunksRendered() > 0) {
+                            tileStore.saveRenderedTile(wName, rf.rx(), rf.rz(), res.image());
+                            totalRendered.addAndGet(res.chunksRendered());
+                            renderedChunks += res.chunksRendered();
+                            renderedRegions++;
+                        }
+                    } catch (Exception e) {
+                        plugin.getLogger().warning("Failed to render region " + rf.path().getFileName() + ": " + e.getMessage());
+                    }
+                    mcaRegionsDone.incrementAndGet();
+                    try {
+                        Thread.sleep(15);
+                    } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            } finally {
+                mcaScanning.set(false);
+                long elapsedSec = Math.max(1L, (System.currentTimeMillis() - startMs) / 1000L);
+                plugin.getLogger().info("MCA scan finished for '" + wName + "': "
+                        + renderedRegions + "/" + total + " regions, "
+                        + renderedChunks + " chunks in " + elapsedSec + "s"
+                        + (mcaCancelled.get() ? " (cancelled)" : ""));
+            }
+        });
+        return total;
+    }
+
     public int cancelBackfill() {
+        mcaCancelled.set(true);
         int dropped = backfillQueue.size();
         backfillQueue.clear();
         backfillSet.clear();
         backfillTotal.set(0);
         backfillDone.set(0);
         return dropped;
+    }
+
+    public boolean mcaScanning() {
+        return mcaScanning.get();
+    }
+
+    public int mcaRegionsDone() {
+        return mcaRegionsDone.get();
+    }
+
+    public int mcaRegionsTotal() {
+        return mcaRegionsTotal.get();
     }
 
     public long totalRendered() {

@@ -1,5 +1,6 @@
 package com.server.worldatlas.web;
 
+import com.server.worldatlas.render.RenderManager;
 import com.server.worldatlas.render.TileStore;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -29,6 +30,7 @@ public final class MapHttpServer {
     private final String mapTitle;
     private final String worldName;
     private final TileStore tileStore;
+    private final RenderManager renderManager;
     private final Logger logger;
     private final byte[] indexHtml;
 
@@ -41,12 +43,13 @@ public final class MapHttpServer {
     private ExecutorService executor;
 
     public MapHttpServer(String host, int port, String mapTitle, String worldName,
-                         TileStore tileStore, Logger logger) {
+                         TileStore tileStore, RenderManager renderManager, Logger logger) {
         this.host = host;
         this.port = port;
         this.mapTitle = mapTitle;
         this.worldName = worldName;
         this.tileStore = tileStore;
+        this.renderManager = renderManager;
         this.logger = logger;
         this.indexHtml = loadResourceBytes("/web/index.html");
     }
@@ -109,17 +112,24 @@ public final class MapHttpServer {
     }
 
     private void handleConfig(HttpExchange ex) throws IOException {
-        List<int[]> tiles = tileStore.listTiles(worldName);
-        StringBuilder sb = new StringBuilder(256 + tiles.size() * 10);
+        List<long[]> tiles = tileStore.listTilesWithRevision(worldName);
+        boolean scanning = renderManager != null && renderManager.mcaScanning();
+        int scanDone = renderManager != null ? renderManager.mcaRegionsDone() : 0;
+        int scanTotal = renderManager != null ? renderManager.mcaRegionsTotal() : 0;
+        StringBuilder sb = new StringBuilder(256 + tiles.size() * 20);
         sb.append("{\"title\":\"").append(com.server.worldatlas.markers.MarkerReader.esc(mapTitle))
                 .append("\",\"world\":\"").append(com.server.worldatlas.markers.MarkerReader.esc(worldName))
                 .append("\",\"spawnX\":").append(spawnX)
                 .append(",\"spawnZ\":").append(spawnZ)
                 .append(",\"updatedAt\":").append(System.currentTimeMillis())
+                .append(",\"scanning\":").append(scanning)
+                .append(",\"scanDone\":").append(scanDone)
+                .append(",\"scanTotal\":").append(scanTotal)
                 .append(",\"tiles\":[");
         for (int i = 0; i < tiles.size(); i++) {
             if (i > 0) sb.append(',');
-            sb.append('[').append(tiles.get(i)[0]).append(',').append(tiles.get(i)[1]).append(']');
+            long[] t = tiles.get(i);
+            sb.append('[').append(t[0]).append(',').append(t[1]).append(',').append(t[2]).append(']');
         }
         sb.append("]}");
         sendJson(ex, sb.toString());

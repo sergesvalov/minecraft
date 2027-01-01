@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -38,13 +39,17 @@ public final class TileStore {
     public record TileKey(String world, int rx, int rz) {
     }
 
+    public record RegionFile(int rx, int rz, Path path) {
+    }
+
     private final Path tilesRoot;
     private final int maxCachedTiles;
     private final Logger logger;
 
     private final Map<TileKey, BufferedImage> cache;
     private final Set<TileKey> dirty = new HashSet<>();
-    private final Map<String, Set<long[]>> knownTileCoords = new ConcurrentHashMap<>();
+    private final AtomicLong revisionSeq = new AtomicLong(System.currentTimeMillis());
+    private final Map<String, Map<Long, Long>> tileRevisions = new ConcurrentHashMap<>();
     private final Map<String, Set<Long>> knownTileKeys = new ConcurrentHashMap<>();
 
     public TileStore(Path dataFolder, int maxCachedTiles, Logger logger) {
@@ -72,7 +77,17 @@ public final class TileStore {
         int baseZ = localChunk(surface.cz()) * 16;
         img.setRGB(baseX, baseZ, 16, 16, surface.argb(), 0, 16);
         dirty.add(key);
-        registerKnown(surface.world(), rx, rz);
+        markRevision(surface.world(), rx, rz, revisionSeq.incrementAndGet());
+    }
+
+    public synchronized void saveRenderedTile(String world, int rx, int rz, BufferedImage rendered) {
+        TileKey key = new TileKey(world, rx, rz);
+        writeTile(key, rendered);
+        if (cache.containsKey(key)) {
+            cache.put(key, rendered);
+            dirty.remove(key);
+        }
+        markRevision(world, rx, rz, revisionSeq.incrementAndGet());
     }
 
     public synchronized int flushDirty() {
@@ -110,6 +125,19 @@ public final class TileStore {
             for (long packed : set) {
                 result.add(new int[]{(int) (packed >> 32), (int) packed});
             }
+        }
+        return result;
+    }
+
+    public List<long[]> listTilesWithRevision(String world) {
+        List<long[]> result = new ArrayList<>();
+        Map<Long, Long> revs = tileRevisions.get(world);
+        if (revs == null) {
+            return result;
+        }
+        for (Map.Entry<Long, Long> e : revs.entrySet()) {
+            long packed = e.getKey();
+            result.add(new long[]{(int) (packed >> 32), (int) packed, e.getValue()});
         }
         return result;
     }
@@ -196,9 +224,12 @@ public final class TileStore {
         return tilesRoot.resolve(world).resolve("r." + rx + "." + rz + ".png");
     }
 
-    private void registerKnown(String world, int rx, int rz) {
+    private void markRevision(String world, int rx, int rz, long rev) {
+        long packed = pack(rx, rz);
         Set<Long> set = knownTileKeys.computeIfAbsent(world, k -> java.util.Collections.synchronizedSet(new HashSet<>()));
-        set.add(pack(rx, rz));
+        set.add(packed);
+        Map<Long, Long> revs = tileRevisions.computeIfAbsent(world, k -> new ConcurrentHashMap<>());
+        revs.put(packed, rev);
     }
 
     private void scanExistingTiles() {
@@ -212,7 +243,12 @@ public final class TileStore {
                     for (Path f : files.toList()) {
                         Matcher m = TILE_PATTERN.matcher(f.getFileName().toString());
                         if (m.matches()) {
-                            registerKnown(w, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
+                            long mtime = 1L;
+                            try {
+                                mtime = Files.getLastModifiedTime(f).toMillis();
+                            } catch (IOException ignored) {
+                            }
+                            markRevision(w, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), mtime);
                         }
                     }
                 }
@@ -245,6 +281,28 @@ public final class TileStore {
         }
         Path classic = root.resolve("region");
         return Files.isDirectory(classic) ? classic : null;
+    }
+
+    /** Lists all non-empty {@code r.<rx>.<rz>.mca} files inside a region directory. */
+    public static List<RegionFile> discoverRegionFiles(Path regionDir) {
+        List<RegionFile> regions = new ArrayList<>();
+        if (regionDir == null || !Files.isDirectory(regionDir)) {
+            return regions;
+        }
+        try (Stream<Path> stream = Files.list(regionDir)) {
+            for (Path file : stream.toList()) {
+                Matcher m = MCA_PATTERN.matcher(file.getFileName().toString());
+                if (!m.matches()) {
+                    continue;
+                }
+                if (Files.size(file) < 4096) {
+                    continue;
+                }
+                regions.add(new RegionFile(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), file));
+            }
+        } catch (IOException ignored) {
+        }
+        return regions;
     }
 
     /** Fast header-only scan of all existing {@code .mca} region files (no NBT decompression). */

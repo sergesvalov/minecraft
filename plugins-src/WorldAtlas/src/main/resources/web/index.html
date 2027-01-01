@@ -156,7 +156,7 @@
 <script>
 (() => {
   const TILE_SIZE = 512;
-  const MIN_ZOOM = 0.12;
+  const MIN_ZOOM = 0.04;
   const MAX_ZOOM = 8.0;
 
   const canvas = document.getElementById('mapCanvas');
@@ -166,8 +166,10 @@
   let spawnX = 0, spawnZ = 0;
   let camX = 0, camZ = 0, zoom = 0.5;
   let tileSet = new Set();
+  const tileRevs = new Map();
   const tileImages = new Map();
-  let tileVersion = Date.now();
+  let configTimer = null;
+  let forceBust = 0;
 
   let players = [];
   let buildings = [];
@@ -224,19 +226,43 @@
     requestDraw();
   }
 
+  function loadTileVersion(rx, rz, rev) {
+    const key = rx + ',' + rz;
+    const ver = forceBust ? `${rev}-${forceBust}` : String(rev);
+    let entry = tileImages.get(key);
+    if (!entry) {
+      entry = { img: null, loaded: false, rev: null, loadingRev: null };
+      tileImages.set(key, entry);
+    }
+    if (entry.rev === ver || entry.loadingRev === ver) return;
+    entry.loadingRev = ver;
+    const img = new Image();
+    img.onload = () => {
+      if (entry.loadingRev === ver) {
+        entry.img = img;
+        entry.loaded = true;
+        entry.rev = ver;
+        entry.loadingRev = null;
+        requestDraw();
+      }
+    };
+    img.onerror = () => {
+      if (entry.loadingRev === ver) {
+        entry.loadingRev = null;
+      }
+    };
+    img.src = `/tiles/${encodeURIComponent(world)}/${rx}/${rz}.png?v=${encodeURIComponent(ver)}`;
+  }
+
   function getTileImage(rx, rz) {
     const key = rx + ',' + rz;
     if (!tileSet.has(key)) return null;
-    let entry = tileImages.get(key);
-    if (!entry) {
-      const img = new Image();
-      entry = { img, loaded: false, failed: false };
-      tileImages.set(key, entry);
-      img.onload = () => { entry.loaded = true; requestDraw(); };
-      img.onerror = () => { entry.failed = true; };
-      img.src = `/tiles/${encodeURIComponent(world)}/${rx}/${rz}.png?v=${tileVersion}`;
+    const rev = tileRevs.get(key) || 1;
+    const entry = tileImages.get(key);
+    if (!entry || (entry.rev !== (forceBust ? `${rev}-${forceBust}` : String(rev)) && !entry.loadingRev)) {
+      loadTileVersion(rx, rz, rev);
     }
-    return entry.loaded ? entry.img : null;
+    return entry && entry.loaded ? entry.img : null;
   }
 
   function draw() {
@@ -440,7 +466,7 @@
   document.getElementById('zoomOut').onclick = () => zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1 / 1.35);
   document.getElementById('btnSpawn').onclick = () => flyTo(spawnX, spawnZ, Math.max(zoom, 0.7));
   document.getElementById('btnRefresh').onclick = () => {
-    tileVersion = Date.now();
+    forceBust = Date.now();
     tileImages.clear();
     loadConfig(false);
     showToast('Тайлы обновляются…');
@@ -475,7 +501,13 @@
   }
 
   let initialized = false;
+  function scheduleConfigPoll(scanning) {
+    if (configTimer) clearTimeout(configTimer);
+    configTimer = setTimeout(() => loadConfig(false), scanning ? 4000 : 20000);
+  }
+
   async function loadConfig(centerCamera) {
+    let scanning = false;
     try {
       const r = await fetch('/api/config.json?v=' + Date.now());
       if (!r.ok) return;
@@ -483,19 +515,38 @@
       world = cfg.world || 'world';
       spawnX = cfg.spawnX || 0;
       spawnZ = cfg.spawnZ || 0;
+      scanning = Boolean(cfg.scanning);
       if (cfg.title) {
         document.getElementById('mapTitle').textContent = cfg.title;
         document.title = cfg.title + ' — WorldAtlas';
       }
-      tileSet = new Set((cfg.tiles || []).map(t => t[0] + ',' + t[1]));
-      document.getElementById('tileCount').textContent = 'Тайлов: ' + tileSet.size;
+      const nextSet = new Set();
+      for (const t of (cfg.tiles || [])) {
+        const rx = t[0], rz = t[1], rev = t.length >= 3 ? t[2] : 1;
+        const key = rx + ',' + rz;
+        nextSet.add(key);
+        const prevRev = tileRevs.get(key);
+        tileRevs.set(key, rev);
+        if (prevRev !== undefined && rev !== prevRev && tileImages.has(key)) {
+          loadTileVersion(rx, rz, rev);
+        }
+      }
+      tileSet = nextSet;
+      let statusText = 'Тайлов: ' + tileSet.size;
+      if (scanning && cfg.scanTotal > 0) {
+        statusText += ` · Рендер: ${cfg.scanDone || 0}/${cfg.scanTotal}…`;
+      }
+      document.getElementById('tileCount').textContent = statusText;
       if (centerCamera && !initialized) {
         initialized = true;
         flyTo(spawnX, spawnZ, 0.5);
       } else {
         requestDraw();
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      scheduleConfigPoll(scanning);
+    }
   }
 
   async function loadPlayers() {
@@ -537,7 +588,6 @@
   loadMarkers();
   setInterval(loadPlayers, 3000);
   setInterval(loadMarkers, 20000);
-  setInterval(() => loadConfig(false), 30000);
 })();
 </script>
 </body>

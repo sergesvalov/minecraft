@@ -8,6 +8,7 @@ batch-interval-ticks: 5
 tile-flush-seconds: 5
 max-cached-tiles: 8
 auto-render-on-load: true
+auto-backfill-on-startup: true
 player-poll-seconds: 2
 marker-poll-seconds: 15
 

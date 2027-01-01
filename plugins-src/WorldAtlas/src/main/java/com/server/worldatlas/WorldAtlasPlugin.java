@@ -44,6 +44,7 @@ public final class WorldAtlasPlugin extends JavaPlugin {
         int flushSeconds = getConfig().getInt("tile-flush-seconds", 5);
         int maxCachedTiles = getConfig().getInt("max-cached-tiles", 8);
         boolean autoRenderOnLoad = getConfig().getBoolean("auto-render-on-load", true);
+        boolean autoBackfill = getConfig().getBoolean("auto-backfill-on-startup", true);
         int playerPollSec = Math.max(1, getConfig().getInt("player-poll-seconds", 2));
         int markerPollSec = Math.max(5, getConfig().getInt("marker-poll-seconds", 15));
 
@@ -53,7 +54,7 @@ public final class WorldAtlasPlugin extends JavaPlugin {
         tileStore = new TileStore(dataDir, maxCachedTiles, getLogger());
         renderManager = new RenderManager(this, tileStore, chunksPerBatch, batchIntervalTicks, flushSeconds);
         markerReader = new MarkerReader(pluginsDir != null ? pluginsDir : dataDir);
-        httpServer = new MapHttpServer(host, port, title, worldName, tileStore, getLogger());
+        httpServer = new MapHttpServer(host, port, title, worldName, tileStore, renderManager, getLogger());
 
         World world = Bukkit.getWorld(worldName);
         if (world != null) {
@@ -84,6 +85,22 @@ public final class WorldAtlasPlugin extends JavaPlugin {
         }
 
         getLogger().info("WorldAtlas ready for world '" + worldName + "', existing tiles: " + tileStore.listTiles(worldName).size());
+
+        if (autoBackfill) {
+            Bukkit.getScheduler().runTaskLater(this, () -> {
+                World w = Bukkit.getWorld(worldName);
+                if (w == null) {
+                    return;
+                }
+                Location spawn = w.getSpawnLocation();
+                int spawnRx = TileStore.tileCoord(spawn.getBlockX() >> 4);
+                int spawnRz = TileStore.tileCoord(spawn.getBlockZ() >> 4);
+                int queued = renderManager.startMcaScan(w, false, spawnRx, spawnRz);
+                if (queued > 0) {
+                    getLogger().info("Auto-backfill started for " + queued + " missing .mca regions in '" + worldName + "'");
+                }
+            }, 40L);
+        }
     }
 
     private void refreshPlayers() {

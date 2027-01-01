@@ -12,11 +12,10 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
-/** Handles {@code /atlas status|render [radius|landmarks|all]|stop|reload}. */
+/** Handles {@code /atlas status|render [radius|landmarks|missing|all]|stop|reload}. */
 public final class AtlasCommand implements CommandExecutor, TabCompleter {
 
     private final String worldName;
@@ -44,9 +43,13 @@ public final class AtlasCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "status" -> {
                 int tiles = tileStore.listTiles(worldName).size();
+                String scan = renderer.mcaScanning()
+                        ? renderer.mcaRegionsDone() + "/" + renderer.mcaRegionsTotal()
+                        : "idle";
                 sender.sendMessage("WorldAtlas (" + worldName + "): тайлов=" + tiles
                         + ", отрендерено чанков=" + renderer.totalRendered()
                         + ", live-очередь=" + renderer.dirtyQueueSize()
+                        + ", scan=" + scan
                         + ", backfill=" + renderer.backfillDone() + "/" + renderer.backfillTotal()
                         + " (осталось " + renderer.backfillRemaining() + ")");
             }
@@ -60,7 +63,7 @@ public final class AtlasCommand implements CommandExecutor, TabCompleter {
                 reloadMarkers.run();
                 sender.sendMessage("Маркеры и конфигурация карты обновлены.");
             }
-            default -> sender.sendMessage("Использование: /atlas <status|render [radius|landmarks|all]|stop|reload>");
+            default -> sender.sendMessage("Использование: /atlas <status|render [radius|landmarks|missing|all]|stop|reload>");
         }
         return true;
     }
@@ -72,12 +75,20 @@ public final class AtlasCommand implements CommandExecutor, TabCompleter {
             return;
         }
         String mode = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "landmarks";
-        if (mode.equals("all")) {
-            Path regionDir = TileStore.resolveRegionDir(world);
-            List<int[]> chunks = TileStore.discoverExistingChunks(regionDir);
-            int added = renderer.enqueueBackfill(worldName, chunks);
-            sender.sendMessage("Запущен рендер всех существующих чанков: +" + added + " (всего в очереди "
-                    + renderer.backfillRemaining() + ").");
+        if (mode.equals("all") || mode.equals("missing")) {
+            boolean overwrite = mode.equals("all");
+            Location spawn = world.getSpawnLocation();
+            int spawnRx = TileStore.tileCoord(spawn.getBlockX() >> 4);
+            int spawnRz = TileStore.tileCoord(spawn.getBlockZ() >> 4);
+            int queued = renderer.startMcaScan(world, overwrite, spawnRx, spawnRz);
+            if (queued == 0) {
+                sender.sendMessage(overwrite
+                        ? "Регионы .mca не найдены для мира '" + worldName + "'."
+                        : "Все регионы .mca уже отрендерены.");
+            } else {
+                sender.sendMessage("Запущен фоновый .mca-рендер (" + (overwrite ? "все" : "недостающие")
+                        + "): " + queued + " регионов от спавна (без нагрузки на TPS).");
+            }
             return;
         }
         if (mode.equals("landmarks")) {
@@ -103,7 +114,7 @@ public final class AtlasCommand implements CommandExecutor, TabCompleter {
         try {
             radiusChunks = Math.max(1, Math.min(64, Integer.parseInt(mode)));
         } catch (NumberFormatException e) {
-            sender.sendMessage("Укажи радиус в чанках (1..64), landmarks или all.");
+            sender.sendMessage("Укажи радиус в чанках (1..64), landmarks, missing или all.");
             return;
         }
         Location center = (sender instanceof Player p && p.getWorld().equals(world))
@@ -120,7 +131,7 @@ public final class AtlasCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("render")) {
             String p = args[1].toLowerCase(Locale.ROOT);
-            return List.of("landmarks", "all", "8", "16", "32").stream().filter(s -> s.startsWith(p)).toList();
+            return List.of("landmarks", "missing", "all", "8", "16", "32").stream().filter(s -> s.startsWith(p)).toList();
         }
         return List.of();
     }

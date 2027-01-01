@@ -45,6 +45,12 @@ public final class BlockColors {
                 "COBBLESTONE", "COBBLESTONE_STAIRS", "COBBLESTONE_SLAB", "COBBLESTONE_WALL",
                 "STONE_BRICKS", "CRACKED_STONE_BRICKS", "CHISELED_STONE_BRICKS", "STONE_BRICK_STAIRS",
                 "STONE_BRICK_SLAB", "STONE_BRICK_WALL", "ANDESITE", "POLISHED_ANDESITE", "GRAVEL", "CLAY");
+        put(0xC9BD4F, "SULFUR");
+        put(0x9E4343, "CINNABAR");
+        put(0x6C6E66, "TUFF");
+        put(0x846C5B, "DRIPSTONE_BLOCK");
+        put(0x6D9C35, "BAMBOO");
+        put(0x6D756A, "PALE_MOSS_BLOCK");
         put(0x637A5A, "MOSSY_COBBLESTONE", "MOSSY_STONE_BRICKS", "MOSSY_COBBLESTONE_WALL");
         put(0x52555B, "DEEPSLATE", "COBBLED_DEEPSLATE", "POLISHED_DEEPSLATE", "DEEPSLATE_BRICKS",
                 "DEEPSLATE_TILES", "DEEPSLATE_TILE_STAIRS", "DEEPSLATE_TILE_SLAB", "BASALT", "POLISHED_BASALT");
@@ -126,11 +132,46 @@ public final class BlockColors {
         return colorForName(material.name());
     }
 
-    public static int colorForName(String name) {
+    private static String normalizeBlockName(String name) {
         if (name == null) {
+            return "";
+        }
+        int colon = name.indexOf(':');
+        String trimmed = colon >= 0 ? name.substring(colon + 1) : name;
+        return trimmed.toUpperCase(Locale.ROOT);
+    }
+
+    public static boolean isIgnoredSurface(String blockId) {
+        String upper = normalizeBlockName(blockId);
+        return upper.isEmpty()
+                || upper.equals("AIR")
+                || upper.equals("CAVE_AIR")
+                || upper.equals("VOID_AIR")
+                || upper.equals("BARRIER")
+                || upper.equals("LIGHT")
+                || upper.equals("STRUCTURE_VOID");
+    }
+
+    public static boolean isWaterBlock(String blockId) {
+        String upper = normalizeBlockName(blockId);
+        return upper.equals("WATER") || upper.equals("BUBBLE_COLUMN");
+    }
+
+    public static boolean isSubmergedWaterPlant(String blockId) {
+        String upper = normalizeBlockName(blockId);
+        return upper.equals("WATER")
+                || upper.equals("BUBBLE_COLUMN")
+                || upper.equals("KELP")
+                || upper.equals("KELP_PLANT")
+                || upper.equals("SEAGRASS")
+                || upper.equals("TALL_SEAGRASS");
+    }
+
+    public static int colorForName(String name) {
+        String upper = normalizeBlockName(name);
+        if (upper.isEmpty()) {
             return DEFAULT_GRAY;
         }
-        String upper = name.toUpperCase(Locale.ROOT);
         Integer exact = EXACT.get(upper);
         if (exact != null) {
             return exact;
